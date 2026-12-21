@@ -82,7 +82,8 @@ public class MainAuto extends LinearOpMode {
         robot.start();
 
         // בונים ומריצים את המסלול. runBlocking מחכה עד שהכל נגמר.
-        Actions.runBlocking(buildAuto(robot, startPose, hiveTilt));
+        // withUpdates – בקר השוטר מתעדכן לאורך כל האוטונומי
+        Actions.runBlocking(robot.withUpdates(buildAuto(robot, startPose, hiveTilt)));
 
         // ================= END =================
         robot.stopAll();

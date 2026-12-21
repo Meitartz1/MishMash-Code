@@ -9,7 +9,9 @@ import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
+import com.qualcomm.robotcore.hardware.VoltageSensor;
 import com.qualcomm.robotcore.util.ElapsedTime;
+import com.qualcomm.robotcore.util.Range;
 
 import org.firstinspires.ftc.teamcode.RobotConstants;
 
@@ -17,90 +19,131 @@ import org.firstinspires.ftc.teamcode.RobotConstants;
  * השוטר – flywheel עם שני מנועי DC ובקרת מהירות (velocity).
  *
  * איך זה עובד:
- *   - אנחנו לא אומרים למנוע "תן 80% כוח", אלא "תסתובב בדיוק X סיבובים בדקה".
- *   - ה-Hub מודד את המהירות עם האנקודר ומתקן את הכוח בעצמו (בקר PIDF) – גם כשהסוללה נחלשת.
+ *   - אנחנו לא אומרים למנוע "תן 80% כוח", אלא "תסתובב במהירות X".
+ *   - בכל סיבוב של הלולאה (update) מודדים את המהירות מהאנקודר של ShooterL,
+ *     ובקר PIDF מחשב כמה כוח לתת כדי להגיע למהירות היעד.
+ *   - F (feedforward) נותן את רוב הכוח: "כמה כוח צריך בערך למהירות הזו".
+ *     P מתקן את ההפרש שנשאר בין המהירות בפועל ליעד.
+ *   - רק ל-ShooterL יש כבל אנקודר, לכן שני המנועים מקבלים בדיוק אותו כוח.
+ *   - פיצוי מתח: כשהסוללה חלשה הכוח גדל, וכשהיא חזקה הכוח קטן – כך הירי עקבי.
  *   - יורים רק כשהמהירות קרובה ליעד (isReady), כדי שכל כדור יעוף לאותו מקום.
+ *
+ * חשוב: update() חייב לרוץ בכל סיבוב של הלולאה, אחרת הכוח לא מתעדכן.
+ *   ב-TeleOp: robot.update() קורא לו.  באוטונומי: robot.withUpdates(...) קורא לו.
  *
  * בעתיד: hood מתכוונן (זווית ירי) – יתווסף כאן כסרבו נוסף.
  */
 public class Shooter {
 
-    private final DcMotorEx leftMotor;
-    private final DcMotorEx rightMotor;
+    private final DcMotorEx leftMotor;   // ShooterL – עם אנקודר, ממנו מודדים
+    private final DcMotorEx rightMotor;  // ShooterR – בלי אנקודר
+    private final VoltageSensor voltageSensor;
 
-    private double targetRpm = 0;
+    private double targetVelocity = 0; // ticks לשנייה
 
-    // שומרים את מקדמי ה-PIDF האחרונים ששלחנו, כדי לשלוח מחדש רק כשמשנים אותם ב-Dashboard
-    // NaN = "אין ערך עדיין", כדי שבפעם הראשונה המקדמים תמיד יישלחו
-    private double lastP = Double.NaN, lastI = Double.NaN, lastD = Double.NaN, lastF = Double.NaN;
+    // משתנים של בקר ה-PIDF
+    private final ElapsedTime pidTimer = new ElapsedTime();
+    private double integral = 0;      // סכום השגיאות לאורך זמן (I)
+    private double lastError = 0;     // השגיאה בסיבוב הקודם (בשביל D)
 
     public Shooter(HardwareMap hardwareMap) {
         leftMotor = hardwareMap.get(DcMotorEx.class, RobotConstants.SHOOTER_LEFT_MOTOR);
         rightMotor = hardwareMap.get(DcMotorEx.class, RobotConstants.SHOOTER_RIGHT_MOTOR);
 
-        // TODO: שני המנועים צריכים לסובב את ה-flywheel לאותו כיוון.
-        //       בדרך כלל אחד מהם הפוך (REVERSE) כי הם מותקנים זה מול זה.
+        // הכיוונים מהקוד של הקבוצה. שני המנועים צריכים לסובב את ה-flywheel לאותו כיוון.
         leftMotor.setDirection(DcMotorSimple.Direction.FORWARD);
-        rightMotor.setDirection(DcMotorSimple.Direction.REVERSE);
+        rightMotor.setDirection(DcMotorSimple.Direction.FORWARD);
 
-        // RUN_USING_ENCODER = המנוע משתמש באנקודר כדי לשמור על מהירות
-        // TODO: שני המנועים צריכים כבל אנקודר מחובר ל-Hub
-        leftMotor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-        rightMotor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+        // RUN_WITHOUT_ENCODER = אנחנו שולטים בכוח בעצמנו. האנקודר של ShooterL עדיין נקרא.
+        leftMotor.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
+        leftMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        rightMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
 
         // FLOAT = כשמכבים, ה-flywheel מאט לאט ולא נבלם בבת אחת (שומר על המנוע)
         leftMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
         rightMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
 
-        applyPidfIfChanged();
+        // חיישן מתח הסוללה (מובנה ב-Hub)
+        voltageSensor = hardwareMap.voltageSensor.iterator().next();
     }
 
     // ---------- פקודות ----------
 
     /** מתחיל לסובב את ה-flywheel למהירות הירי מ-RobotConstants. */
     public void spinUp() {
-        setTargetRpm(RobotConstants.SHOOTER_TARGET_RPM);
+        setTargetVelocity(RobotConstants.SHOOTER_TARGET_VELOCITY);
     }
 
     /** עוצר את ה-flywheel. */
     public void stop() {
-        setTargetRpm(0);
+        setTargetVelocity(0);
     }
 
-    /** קובע מהירות יעד בסיבובים לדקה. */
-    public void setTargetRpm(double rpm) {
-        targetRpm = rpm;
-        double ticksPerSecond = rpmToTicksPerSecond(rpm);
-        leftMotor.setVelocity(ticksPerSecond);
-        rightMotor.setVelocity(ticksPerSecond);
+    /** קובע מהירות יעד ב-ticks לשנייה. הכוח עצמו מתעדכן ב-update(). */
+    public void setTargetVelocity(double ticksPerSecond) {
+        if (ticksPerSecond != targetVelocity) {
+            // יעד חדש – מאפסים את הזיכרון של הבקר
+            integral = 0;
+            lastError = 0;
+            pidTimer.reset();
+        }
+        targetVelocity = ticksPerSecond;
+        if (targetVelocity <= 0) {
+            setPower(0);
+        }
     }
 
     /**
-     * צריך לקרוא לפונקציה הזו בכל סיבוב של הלולאה.
-     * היא שולחת מחדש את מקדמי ה-PIDF אם שיניתם אותם ב-Dashboard.
+     * בקר PIDF – לקרוא בכל סיבוב של הלולאה.
+     *
+     *   שגיאה = יעד - מהירות נוכחית
+     *   כוח = S + P*שגיאה + I*סכום השגיאות + D*שינוי בשגיאה + F*יעד
+     *   ואז: כוח * (מתח אידיאלי / מתח נוכחי)  ← פיצוי מתח
      */
     public void update() {
-        applyPidfIfChanged();
+        if (targetVelocity <= 0) {
+            setPower(0);
+            return;
+        }
+
+        double dt = Math.max(pidTimer.seconds(), 1e-3); // זמן מאז הסיבוב הקודם, בשניות
+        pidTimer.reset();
+
+        double error = targetVelocity - getCurrentVelocity();
+        integral += error * dt;
+        double derivative = (error - lastError) / dt;
+        lastError = error;
+
+        double pidf = RobotConstants.SHOOTER_P * error
+                + RobotConstants.SHOOTER_I * integral
+                + RobotConstants.SHOOTER_D * derivative
+                + RobotConstants.SHOOTER_F * targetVelocity;
+
+        // Math.max(..., 8.0) – הגנה: אם החיישן מחזיר מתח נמוך מדי, לא נחלק במספר קטן
+        double voltage = Math.max(voltageSensor.getVoltage(), 8.0);
+        double power = (RobotConstants.SHOOTER_S + pidf) * RobotConstants.SHOOTER_IDEAL_VOLTAGE / voltage;
+
+        // Range.clip – מגביל את הכוח לטווח 0 עד 1 (ה-flywheel לא מסתובב אחורה)
+        setPower(Range.clip(power, 0.0, 1.0));
     }
 
     // ---------- מידע ----------
 
-    public double getTargetRpm() {
-        return targetRpm;
+    public double getTargetVelocity() {
+        return targetVelocity;
     }
 
-    /** המהירות הנוכחית (ממוצע של שני המנועים) בסיבובים לדקה. */
-    public double getCurrentRpm() {
-        double average = (leftMotor.getVelocity() + rightMotor.getVelocity()) / 2.0;
-        return ticksPerSecondToRpm(average);
+    /** המהירות הנוכחית ב-ticks לשנייה (מהאנקודר של ShooterL). */
+    public double getCurrentVelocity() {
+        return leftMotor.getVelocity();
     }
 
     /** true אם ה-flywheel מסתובב ומהירותו קרובה מספיק ליעד. */
     public boolean isReady() {
-        if (targetRpm <= 0) {
+        if (targetVelocity <= 0) {
             return false;
         }
-        return Math.abs(getCurrentRpm() - targetRpm) <= RobotConstants.SHOOTER_RPM_TOLERANCE;
+        return Math.abs(getCurrentVelocity() - targetVelocity) <= RobotConstants.SHOOTER_VELOCITY_TOLERANCE;
     }
 
     // ---------- Actions ----------
@@ -122,6 +165,8 @@ public class Shooter {
      * Action מותאם אישית. Road Runner קורא ל-run() שוב ושוב:
      *   מחזיר true  = "עוד לא סיימתי, תקרא לי שוב"
      *   מחזיר false = "סיימתי"
+     *
+     * שימו לב: ה-Action הזה רק מחכה. את update() מריץ robot.update() / robot.withUpdates().
      */
     private class WaitUntilReady implements Action {
         private ElapsedTime timer = null;
@@ -131,9 +176,8 @@ public class Shooter {
             if (timer == null) {
                 timer = new ElapsedTime(); // מתחילים לספור בפעם הראשונה ש-run() נקרא
             }
-            update();
-            packet.put("shooter target RPM", targetRpm);
-            packet.put("shooter current RPM", getCurrentRpm());
+            packet.put("shooter target (ticks/s)", targetVelocity);
+            packet.put("shooter current (ticks/s)", getCurrentVelocity());
 
             boolean timedOut = timer.seconds() > RobotConstants.SHOOTER_SPINUP_TIMEOUT_SEC;
             return !isReady() && !timedOut;
@@ -142,26 +186,8 @@ public class Shooter {
 
     // ---------- פונקציות עזר ----------
 
-    private void applyPidfIfChanged() {
-        double p = RobotConstants.SHOOTER_P;
-        double i = RobotConstants.SHOOTER_I;
-        double d = RobotConstants.SHOOTER_D;
-        double f = RobotConstants.SHOOTER_F;
-        if (p != lastP || i != lastI || d != lastD || f != lastF) {
-            leftMotor.setVelocityPIDFCoefficients(p, i, d, f);
-            rightMotor.setVelocityPIDFCoefficients(p, i, d, f);
-            lastP = p;
-            lastI = i;
-            lastD = d;
-            lastF = f;
-        }
-    }
-
-    private static double rpmToTicksPerSecond(double rpm) {
-        return rpm * RobotConstants.SHOOTER_TICKS_PER_REV / 60.0;
-    }
-
-    private static double ticksPerSecondToRpm(double ticksPerSecond) {
-        return ticksPerSecond * 60.0 / RobotConstants.SHOOTER_TICKS_PER_REV;
+    private void setPower(double power) {
+        leftMotor.setPower(power);
+        rightMotor.setPower(power);
     }
 }

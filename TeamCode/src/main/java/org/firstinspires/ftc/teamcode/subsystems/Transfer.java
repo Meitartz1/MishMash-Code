@@ -31,7 +31,7 @@ public class Transfer {
     public Transfer(HardwareMap hardwareMap) {
         motor = hardwareMap.get(DcMotorEx.class, RobotConstants.TRANSFER_MOTOR);
 
-        // TODO: אם המנוע מסתובב לכיוון ההפוך – לשנות ל-REVERSE
+        // הכיוון מהקוד של הקבוצה. אם המנוע מסתובב לכיוון ההפוך – לשנות ל-REVERSE
         motor.setDirection(DcMotorSimple.Direction.FORWARD);
 
         // BRAKE = כשהעוצמה 0 המנוע בולם, כדי שכדורים לא יתגלגלו לבד לשוטר

@@ -28,7 +28,7 @@ import org.firstinspires.ftc.teamcode.util.PoseStorage;
  *   כתף שמאלית (LB) – לחיצה ממושכת: הוצאת כדורים (איסוף + הובלה אחורה)
  *   A               – רצף ירי מלא
  *   Y               – סיבוב השוטר מראש (כדי שהירי יהיה מהיר יותר)
- *   B               – עצירת השוטר וביטול רצף הירי
+ *   B               – ביטול רצף הירי: עוצר שוטר, הובלה ואיסוף וסוגר את המעצור
  *   X               – רמפת FLOWER: למטה / למעלה
  *
  * TODO: לשנות את הכפתורים לפי מה שהנהגים מעדיפים.
@@ -139,6 +139,7 @@ public class MainTeleOp extends LinearOpMode {
             actions.clear();
             robot.shooter.stop();
             robot.transfer.off();
+            robot.intake.off();
             robot.stopper.close();
         }
 
@@ -156,8 +157,8 @@ public class MainTeleOp extends LinearOpMode {
                 pose.position.x, pose.position.y, Math.toDegrees(pose.heading.toDouble()));
         telemetry.addData("איסוף", robot.intake.getState());
         telemetry.addData("הובלה", robot.transfer.getState());
-        telemetry.addData("שוטר RPM", "%.0f / %.0f",
-                robot.shooter.getCurrentRpm(), robot.shooter.getTargetRpm());
+        telemetry.addData("שוטר (ticks/s)", "%.0f / %.0f",
+                robot.shooter.getCurrentVelocity(), robot.shooter.getTargetVelocity());
         telemetry.addData("שוטר מוכן", robot.shooter.isReady());
         telemetry.addData("מעצור", robot.stopper.isOpen() ? "פתוח" : "סגור");
         telemetry.addData("FLOWER רמפה", robot.flower.isDown() ? "למטה" : "למעלה");

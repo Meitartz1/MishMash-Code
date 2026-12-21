@@ -42,8 +42,8 @@ public class Intake {
         // מחפשים מנוע בשם שמוגדר ב-RobotConstants. אם השם לא קיים ב-config – תופיע שגיאה.
         motor = hardwareMap.get(DcMotorEx.class, RobotConstants.INTAKE_MOTOR);
 
-        // TODO: אם המנוע מסתובב לכיוון ההפוך – לשנות ל-REVERSE
-        motor.setDirection(DcMotorSimple.Direction.FORWARD);
+        // הכיוון מהקוד של הקבוצה. אם המנוע מסתובב לכיוון ההפוך – לשנות ל-FORWARD
+        motor.setDirection(DcMotorSimple.Direction.REVERSE);
 
         // FLOAT = כשהעוצמה 0 המנוע מסתובב חופשי (לא בולם)
         motor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
