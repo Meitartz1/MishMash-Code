@@ -73,8 +73,9 @@
 - [ ] זווית התקנת ה-Limelight – האם הוא רואה את ה-AprilTags שפונים כלפי מטה?
 - [ ] האם יש חיישן לספירת כדורים (נדרש בגלל G407 – מקסימום 4)?
 - [ ] Flower: האם לסרבו יש רק שני מצבים (למעלה/למטה)? (הקוד מניח שכן)
-- [ ] Hive באוטונומי: לבדוק על המגרש איזה CELL המצלמה רואה כשה-HIVE נוטה (`Vision.detectHiveTilt`)
-- [ ] אוטונומי: מערכת הצירים – האם הצד האדום הוא שיקוף של הכחול (`MainAuto.forAlliance`)?
+- [ ] אוטונומי: לבדוק על המגרש את ההחלטה לפי המצלמה (`MainAuto` – `IfAction` ו-`WaitUntilAction`)
+- [ ] אוטונומי: מסלול `BlueOneTipAndPark` מהקוד הקודם סומן "not updated" ולא הועבר – `ONE_TIP_AND_PARK` מבוסס על הגרסה האדומה, לשתי הבריתות
+- [ ] TeleOp: כיוון אוטומטי ל-HIVE (gamepad1 X בקוד הקודם) – עוד לא קיים בקוד החדש
 
 ---
 
@@ -98,8 +99,9 @@
 | כלי כיול | FTC Dashboard (כלול ב-quickstart) | כיול PIDF של השוטר וגרפים בזמן אמת מהמחשב |
 | מצלמה | Limelight 3A דרך המחלקה `Limelight3A` שב-SDK | נתמך ישירות, אין צורך בספרייה |
 | נהיגה ב-TeleOp | Field-Centric | "קדימה" בסטיק תמיד מרחיק מהנהג – קל יותר לנהוג; ה-Pinpoint נותן זווית מדויקת |
-| נהגים | שניים: gamepad1 נהיגה, gamepad2 מנגנונים | כל נהג מתרכז במשימה אחת |
-| אוטונומי | OpMode אחד עם בחירת ברית ומיקום ב-INIT | פחות כפילויות קוד |
+| נהגים | שניים; מיפוי הכפתורים **זהה ל-TeleOp הקודם** (ראו סעיף 7) | הנהגים כבר מכירים אותו – יישור קו בין הקוד הישן לחדש |
+| אוטונומי | OpMode אחד (`MainAuto`) עם בחירת ברית ומסלול ב-INIT; 4 המסלולים של הקוד הקודם | פחות כפילויות קוד; המסלולים נבנים כבר ב-INIT כדי לא לבזבז זמן אחרי ▶ |
+| מערכת צירים לשתי הבריתות | אותן נקודות לאדום ולכחול; רק ה-CELL שהמצלמה מחפשת מתחלף (`MainAuto.forAlliance`) | המגרש סימטרי בסיבוב 180°; כך עבד גם הקוד הקודם. ב-TeleOp: "קדימה" של הנהג = 90° לשתי הבריתות |
 | רצף ירי | Action אחד (`Robot.shootAction`) לאוטונומי ול-TeleOp | אותו קוד בשני המקומות; ב-TeleOp רץ דרך `ActionRunner` בלי לעצור את הנהיגה |
 | שוטר | בקר PIDF בקוד שלנו + פיצוי מתח, מהירות נמדדת מ-`ShooterL` בלבד | רק ל-`ShooterL` יש כבל אנקודר; אותו חישוב כמו בקוד הקודם של הקבוצה, כדי שהמקדמים המכוילים יעבדו |
 | זיהוי לחיצות | `gamepad.aWasPressed()` וכו' – מובנה ב-SDK | אין צורך במחלקה משלנו |
@@ -215,15 +217,47 @@ teamcode/
 │   └── Vision.java           Limelight + AprilTags של ה-HIVE
 │
 ├── opmodes/
-│   ├── teleop/MainTeleOp.java   TeleOp, Field-Centric, שני נהגים
-│   └── auto/MainAuto.java       אוטונומי אחד עם בחירה ב-INIT
+│   ├── teleop/MainTeleOp.java   TeleOp, Field-Centric, שני נהגים, כפתורים כמו בקוד הקודם
+│   └── auto/MainAuto.java       אוטונומי אחד: בחירת ברית + 4 מסלולים ב-INIT
 │
 └── util/
     ├── Alliance.java         RED / BLUE
     ├── PoseStorage.java      מעביר מיקום וברית מהאוטונומי ל-TeleOp
     ├── MatchTimer.java       שעון TeleOp + רטט ב-1:00 וב-0:20
-    └── ActionRunner.java     מריץ Actions ב-TeleOp בלי לעצור את הנהיגה
+    ├── ActionRunner.java     מריץ Actions ב-TeleOp בלי לעצור את הנהיגה
+    ├── WaitUntilAction.java  Action: מחכה לתנאי או ל-timeout
+    └── IfAction.java         Action: "אם... אז... אחרת" בזמן ריצה
 ```
+
+### כפתורי הנהגים (`MainTeleOp`) – זהים ל-TeleOp הקודם
+
+| גיימפד | כפתור | פעולה |
+|---|---|---|
+| gamepad1 | סטיק שמאלי | נסיעה Field-Centric |
+| gamepad1 | סטיק ימני (X) | סיבוב |
+| gamepad1 | options | איפוס כיוון ("קדימה" = לאן שהרובוט מסתכל עכשיו) |
+| gamepad1 | RB (החזקה) | איסוף: איסוף + הובלה פנימה |
+| gamepad1 | LB (החזקה) | הוצאה: איסוף + הובלה החוצה |
+| gamepad1 | RT | הפעלת השוטר (1680 ticks/s) |
+| gamepad1 | LT | עצירת השוטר |
+| gamepad1 | X | (בעתיד) כיוון אוטומטי ל-HIVE |
+| gamepad2 | LB (החזקה) | מעצור פתוח; כשעוזבים – נסגר |
+| gamepad2 | A | רמפת FLOWER למטה |
+| gamepad2 | B | רמפת FLOWER למעלה |
+| gamepad2 | D-pad שמאלה | שוטר אחורה ל-2 שניות |
+
+**ירי ב-TeleOp:** gamepad1 RT (שוטר) → gamepad2 מחזיק LB (מעצור פתוח) → gamepad1 מחזיק RB (הכדורים נדחפים לשוטר).
+
+### המסלולים האוטונומיים (`MainAuto`)
+
+בוחרים ב-INIT עם gamepad1: X = כחול, B = אדום, D-pad ↑/↓ = מסלול.
+
+| מסלול | מקור בקוד הקודם | התחלה | תקציר |
+|---|---|---|---|
+| `TWO_TIP_AND_PARK` | `RedTwoTipAndPark` / `BlueTwoTipAndPark` | (62, -13, 0°) | ירי → GARDEN → בדיקת HIVE → A: ירי, FLOWER קרוב, ירי / B: צד שני, ירי, FLOWER רחוק, ירי → חנייה |
+| `ONE_TIP_AND_PARK` | `RedOneTipAndPark` | (62, -13, 0°) | כמו TWO_TIP עם נקודות GARDEN אחרות; במסלול A אין ירי שני |
+| `WAIT_FOR_PARTNER` | `teambetterthanus` / `teambetterthanusblue` | (-68, -16, 180°) | נקודת ירי → מחכים שהשותף יטה את ה-HIVE (עד 20 שניות) → ירי → חנייה |
+| `FORWARD` | `forward` | (-68, -16, 180°) | נסיעה ישרה עד x = 6.7 |
 
 ### התבנית של כל Subsystem
 
@@ -375,6 +409,7 @@ teamcode/
 | 2026-12-21 | שלד הפרויקט: FTC SDK 12.0, Road Runner עם Pinpoint, כל ה-Subsystems, TeleOp Field-Centric ואוטונומי לדוגמה | `TeamCode/**`, `README.md` |
 | 2026-12-21 | העתקת שמות config, כיולי Road Runner / Pinpoint / Limelight וערכי המנגנונים מהקוד הקודם של הקבוצה; השוטר עבר לבקר PIDF בקוד עם אנקודר אחד | `MecanumDrive.java`, `PinpointLocalizer.java`, `RobotConstants.java`, `Shooter.java`, `Robot.java`, `MainAuto.java`, `README.md` |
 | 2026-12-21 | האיסוף רץ בזמן הירי; כלל חדש: מהקוד הקודם לוקחים רק ערכים, לא לוגיקה | `Robot.java`, `MainTeleOp.java`, `Shooter.java`, `README.md`, `CLAUDE.md` |
+| 2026-12-21 | העברת 4 המסלולים האוטונומיים וכפתורי הנהגים מהקוד הקודם (רק נקודות, זמנים ומיפוי – לוגיקה חדשה) | `MainAuto.java`, `MainTeleOp.java`, `Robot.java`, `RobotConstants.java`, `subsystems/*`, `util/IfAction.java`, `util/WaitUntilAction.java`, `README.md` |
 
 ---
 

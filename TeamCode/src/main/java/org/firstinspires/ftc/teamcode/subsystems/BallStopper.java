@@ -19,6 +19,8 @@ public class BallStopper {
 
     private final Servo servo;
     private boolean open = false;
+    /** האם כבר שלחנו פקודה לסרבו. עד הפקודה הראשונה הסרבו לא מקבל כוח. */
+    private boolean commanded = false;
 
     public BallStopper(HardwareMap hardwareMap) {
         servo = hardwareMap.get(Servo.class, RobotConstants.STOPPER_SERVO);
@@ -32,14 +34,22 @@ public class BallStopper {
 
     /** פותח את המעבר לשוטר. */
     public void open() {
+        if (commanded && open) {
+            return; // כבר פתוח – לא שולחים שוב (TeleOp קורא לזה בכל סיבוב)
+        }
         servo.setPosition(RobotConstants.STOPPER_OPEN_POSITION);
         open = true;
+        commanded = true;
     }
 
     /** סוגר את המעבר לשוטר. */
     public void close() {
+        if (commanded && !open) {
+            return; // כבר סגור – לא שולחים שוב
+        }
         servo.setPosition(RobotConstants.STOPPER_CLOSED_POSITION);
         open = false;
+        commanded = true;
     }
 
     public boolean isOpen() {

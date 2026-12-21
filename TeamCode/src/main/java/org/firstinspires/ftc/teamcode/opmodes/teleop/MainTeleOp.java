@@ -1,8 +1,11 @@
 package org.firstinspires.ftc.teamcode.opmodes.teleop;
 
+import com.acmerobotics.roadrunner.InstantAction;
 import com.acmerobotics.roadrunner.Pose2d;
 import com.acmerobotics.roadrunner.PoseVelocity2d;
 import com.acmerobotics.roadrunner.Rotation2d;
+import com.acmerobotics.roadrunner.SequentialAction;
+import com.acmerobotics.roadrunner.SleepAction;
 import com.acmerobotics.roadrunner.Vector2d;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
@@ -10,43 +13,48 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import org.firstinspires.ftc.teamcode.Robot;
 import org.firstinspires.ftc.teamcode.RobotConstants;
 import org.firstinspires.ftc.teamcode.util.ActionRunner;
-import org.firstinspires.ftc.teamcode.util.Alliance;
 import org.firstinspires.ftc.teamcode.util.MatchTimer;
 import org.firstinspires.ftc.teamcode.util.PoseStorage;
 
 /**
- * ה-TeleOp הראשי. שני נהגים:
+ * ה-TeleOp הראשי. שני נהגים. מיפוי הכפתורים זהה ל-TeleOp הקודם של הקבוצה.
+ * אותו TeleOp משמש את שתי הבריתות (כמו קודם: TeleopRed ו-TeleopBlue היו זהים).
  *
- * gamepad1 – נהג (הנעה, Field-Centric):
- *   סטיק שמאלי      – נסיעה (קדימה = הרחק מהנהג, תמיד, לא משנה לאן הרובוט מסתכל)
- *   סטיק ימני (X)   – סיבוב
- *   הדק ימני        – מצב איטי
- *   options         – איפוס כיוון: לסובב את הרובוט כך שיסתכל הרחק מהנהג, ואז ללחוץ
+ * gamepad1 – נהג:
+ *   סטיק שמאלי        – נסיעה Field-Centric (קדימה = הרחק מהנהג, לא משנה לאן הרובוט מסתכל)
+ *   סטיק ימני (X)     – סיבוב
+ *   options           – איפוס כיוון: לסובב את הרובוט כך שיסתכל הרחק מהנהג, ואז ללחוץ
+ *   כתף ימנית (RB)    – לחיצה ממושכת: איסוף (איסוף + הובלה פנימה)
+ *   כתף שמאלית (LB)   – לחיצה ממושכת: הוצאה (איסוף + הובלה החוצה)
+ *   הדק ימני (RT)     – הפעלת השוטר
+ *   הדק שמאלי (LT)    – עצירת השוטר
+ *   X                 – (בעתיד) כיוון אוטומטי ל-HIVE – עוד לא קיים בקוד החדש
  *
- * gamepad2 – מפעיל (מנגנונים):
- *   כתף ימנית (RB)  – איסוף: הדלקה / כיבוי
- *   כתף שמאלית (LB) – לחיצה ממושכת: הוצאת כדורים (איסוף + הובלה אחורה)
- *   A               – רצף ירי מלא
- *   Y               – סיבוב השוטר מראש (כדי שהירי יהיה מהיר יותר)
- *   B               – ביטול רצף הירי: עוצר שוטר, הובלה ואיסוף וסוגר את המעצור
- *   X               – רמפת FLOWER: למטה / למעלה
+ * gamepad2 – מפעיל:
+ *   כתף שמאלית (LB)   – לחיצה ממושכת: מעצור פתוח (ירי). כשעוזבים – המעצור נסגר
+ *   A                 – רמפת FLOWER למטה
+ *   B                 – רמפת FLOWER למעלה
+ *   D-pad שמאלה       – השוטר מסתובב אחורה ל-2 שניות (שחרור כדור תקוע)
  *
- * TODO: לשנות את הכפתורים לפי מה שהנהגים מעדיפים.
+ * איך יורים: מפעילים שוטר (gamepad1 RT), ואז gamepad2 מחזיק LB (מעצור פתוח)
+ *            ו-gamepad1 מחזיק RB (איסוף + הובלה דוחפים את הכדורים לשוטר).
  */
 @TeleOp(name = "Main TeleOp", group = "MishMash")
 public class MainTeleOp extends LinearOpMode {
 
-    // TODO: לכוונן – לאיזה כיוון (ברדיאנים, במערכת הצירים של Road Runner) "קדימה" של הנהג
-    //       מצביע בכל ברית. אפשר תמיד לתקן תוך כדי משחק עם כפתור options.
-    public static double RED_DRIVER_FORWARD_HEADING = Math.toRadians(90);
-    public static double BLUE_DRIVER_FORWARD_HEADING = Math.toRadians(-90);
+    /**
+     * הכיוון (ברדיאנים, במערכת הצירים של Road Runner) ש"קדימה" של הנהג מצביע אליו.
+     * 90° – כמו בקוד הקודם של הקבוצה, לשתי הבריתות.
+     * (המסלולים האוטונומיים כתובים באותה מערכת צירים לשתי הבריתות – ראו MainAuto.)
+     */
+    public static double DRIVER_FORWARD_HEADING = Math.toRadians(90);
 
     private Robot robot;
     private final ActionRunner actions = new ActionRunner();
     private final MatchTimer matchTimer = new MatchTimer();
 
-    /** הכיוון ש"קדימה" של הנהג מצביע אליו, ביחס למגרש. */
-    private double driverForwardHeading;
+    /** הכיוון ש"קדימה" של הנהג מצביע אליו, ביחס למגרש. משתנה כשלוחצים options. */
+    private double driverForwardHeading = DRIVER_FORWARD_HEADING;
 
     @Override
     public void runOpMode() {
@@ -54,11 +62,6 @@ public class MainTeleOp extends LinearOpMode {
         // שימו לב: כאן לא מזיזים שום מנוע או סרבו! (חוק G403)
         robot = new Robot(hardwareMap, PoseStorage.currentPose);
 
-        driverForwardHeading = (PoseStorage.alliance == Alliance.RED)
-                ? RED_DRIVER_FORWARD_HEADING
-                : BLUE_DRIVER_FORWARD_HEADING;
-
-        telemetry.addData("ברית", PoseStorage.alliance);
         telemetry.addData("מצב", "מוכן – לחצו ▶");
         telemetry.update();
 
@@ -73,7 +76,8 @@ public class MainTeleOp extends LinearOpMode {
         while (opModeIsActive()) {
             robot.update();
             drive();
-            mechanisms();
+            driverMechanisms();
+            operatorMechanisms();
             actions.update();
             matchTimer.update(gamepad1, gamepad2);
             showTelemetry();
@@ -90,17 +94,14 @@ public class MainTeleOp extends LinearOpMode {
             driverForwardHeading = robot.drive.localizer.getPose().heading.toDouble();
         }
 
-        // בג'ויסטיק, "למעלה" הוא מספר שלילי – לכן המינוס
-        double forward = -gamepad1.left_stick_y;
-        double left = -gamepad1.left_stick_x;
-        double turn = -gamepad1.right_stick_x;
+        // TODO (בעתיד): gamepad1.x – כיוון אוטומטי ל-HIVE עם ה-Limelight.
+        //       כשיהיה: כל עוד הכיוון האוטומטי פעיל, הוא שולט בסיבוב,
+        //       ותזוזה של סטיק מבטלת אותו – כמו בקוד הקודם.
 
-        // מצב איטי
-        if (gamepad1.right_trigger > 0.5) {
-            forward *= RobotConstants.SLOW_MODE_MULTIPLIER;
-            left *= RobotConstants.SLOW_MODE_MULTIPLIER;
-            turn *= RobotConstants.SLOW_MODE_MULTIPLIER;
-        }
+        // בג'ויסטיק, "למעלה" הוא מספר שלילי – לכן המינוס
+        double forward = applyDeadband(-gamepad1.left_stick_y);
+        double left = applyDeadband(-gamepad1.left_stick_x);
+        double turn = applyDeadband(-gamepad1.right_stick_x);
 
         // Field-Centric: מסובבים את הכיוון שהנהג ביקש בזווית שבין "קדימה של הנהג" ל"קדימה של הרובוט".
         // כך "קדימה" בסטיק תמיד מרחיק את הרובוט מהנהג.
@@ -111,42 +112,57 @@ public class MainTeleOp extends LinearOpMode {
         robot.drive.setDrivePowers(new PoseVelocity2d(robotInput, turn));
     }
 
-    /** הפעלת המנגנונים עם gamepad2. */
-    private void mechanisms() {
-        // ----- איסוף -----
-        // WasPressed = true רק בסיבוב שבו הכפתור נלחץ (לא כל עוד מחזיקים). כך לחיצה אחת = פעולה אחת.
-        if (gamepad2.rightBumperWasPressed()) {
-            robot.intake.toggle();
+    /** gamepad1: איסוף והשוטר. */
+    private void driverMechanisms() {
+        // ----- איסוף + הובלה (לחיצה ממושכת) -----
+        if (gamepad1.right_bumper) {
+            robot.collect();
+        } else if (gamepad1.left_bumper) {
+            robot.eject();
+        } else {
+            robot.stopCollecting();
         }
 
-        // הוצאת כדורים – כל עוד מחזיקים
-        if (gamepad2.left_bumper) {
-            robot.intake.reverse();
-            robot.transfer.reverse();
-        } else if (gamepad2.leftBumperWasReleased()) {
-            robot.intake.off();
-            robot.transfer.off();
-        }
-
-        // ----- ירי -----
-        if (gamepad2.aWasPressed() && !actions.isBusy()) {
-            actions.add(robot.shootAction());
-        }
-        if (gamepad2.yWasPressed()) {
+        // ----- שוטר -----
+        // right_trigger הוא מספר בין 0 ל-1 (כמה עמוק לחצו). מעל 0.5 = לחוץ.
+        if (gamepad1.right_trigger > 0.5) {
             robot.shooter.spinUp();
-        }
-        if (gamepad2.bWasPressed()) {
-            actions.clear();
+        } else if (gamepad1.left_trigger > 0.5) {
             robot.shooter.stop();
-            robot.transfer.off();
-            robot.intake.off();
+        }
+    }
+
+    /** gamepad2: מעצור, FLOWER, שוטר אחורה. */
+    private void operatorMechanisms() {
+        // ----- מעצור (לחיצה ממושכת = פתוח) -----
+        if (gamepad2.left_bumper) {
+            robot.stopper.open();
+        } else {
             robot.stopper.close();
         }
 
         // ----- FLOWER -----
-        if (gamepad2.xWasPressed()) {
-            robot.flower.toggle();
+        if (gamepad2.a) {
+            robot.flower.down();
         }
+        if (gamepad2.b) {
+            robot.flower.up();
+        }
+
+        // ----- שוטר אחורה ל-2 שניות -----
+        // דרך ActionRunner – כך הנהיגה ממשיכה לעבוד בזמן ההמתנה (בלי sleep)
+        if (gamepad2.dpadLeftWasPressed()) {
+            actions.add(new SequentialAction(
+                    new InstantAction(() -> robot.shooter.reverse()),
+                    new SleepAction(RobotConstants.SHOOTER_REVERSE_TIME_SEC),
+                    new InstantAction(() -> robot.shooter.stop())
+            ));
+        }
+    }
+
+    /** מחזיר 0 אם הסטיק כמעט במרכז – כדי שהרובוט לא יזחל לבד. */
+    private double applyDeadband(double value) {
+        return Math.abs(value) > RobotConstants.STICK_DEADBAND ? value : 0.0;
     }
 
     private void showTelemetry() {
@@ -162,7 +178,6 @@ public class MainTeleOp extends LinearOpMode {
         telemetry.addData("שוטר מוכן", robot.shooter.isReady());
         telemetry.addData("מעצור", robot.stopper.isOpen() ? "פתוח" : "סגור");
         telemetry.addData("FLOWER רמפה", robot.flower.isDown() ? "למטה" : "למעלה");
-        telemetry.addData("רצף ירי רץ", actions.isBusy());
         telemetry.update();
     }
 }

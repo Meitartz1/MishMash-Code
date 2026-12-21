@@ -40,6 +40,7 @@ public class RobotConstants {
     // =====================================================================
     public static double INTAKE_POWER = 1.0;          // מהקוד של הקבוצה
     public static double INTAKE_REVERSE_POWER = -0.6; // מהקוד של הקבוצה – להוצאת כדור תקוע
+    public static double INTAKE_AUTO_POWER = 0.6;     // מהקוד של הקבוצה – עוצמת איסוף באוטונומי
 
     // =====================================================================
     // הובלה (Transfer) – עוצמה בין -1.0 ל-1.0
@@ -85,8 +86,8 @@ public class RobotConstants {
     // =====================================================================
     // רצף ירי
     // =====================================================================
-    /** כמה זמן (בשניות) ההובלה דוחפת כדורים לשוטר ברצף ירי אחד. */
-    public static double SHOOT_FEED_TIME_SEC = 1.5; // TODO: לכוונן – מספיק ל-4 כדורים
+    /** כמה זמן (בשניות) ההובלה דוחפת כדורים לשוטר ברצף ירי אחד (ברירת מחדל). */
+    public static double SHOOT_FEED_TIME_SEC = 1.5;
     /** כמה זמן (בשניות) מחכים שהסרבו של המעצור יגיע למקום. */
     public static double STOPPER_MOVE_TIME_SEC = 0.2; // TODO: לכוונן
 
@@ -120,6 +121,15 @@ public class RobotConstants {
     // =====================================================================
     // TeleOp – נהיגה
     // =====================================================================
-    /** עוצמת נסיעה במצב איטי (כשלוחצים על ההדק הימני של gamepad1). */
-    public static double SLOW_MODE_MULTIPLIER = 0.4; // TODO: לכוונן לפי הנהג
+    /** סטיק שזז פחות מזה נחשב "לא זז" (deadband) – מונע זחילה של הרובוט. */
+    public static double STICK_DEADBAND = 0.1; // מהקוד של הקבוצה
+    /** כמה זמן (בשניות) השוטר מסתובב אחורה בלחיצה על D-pad שמאלה (gamepad2). */
+    public static double SHOOTER_REVERSE_TIME_SEC = 2.0; // מהקוד של הקבוצה
+
+    // =====================================================================
+    // אוטונומי – מהירות ירי לכל מסלול (ticks לשנייה), מהקוד של הקבוצה
+    // =====================================================================
+    public static double AUTO_TWO_TIP_SHOOTER_VELOCITY = 1650;
+    public static double AUTO_ONE_TIP_SHOOTER_VELOCITY = 1680;
+    public static double AUTO_WAIT_FOR_PARTNER_SHOOTER_VELOCITY = 1650;
 }

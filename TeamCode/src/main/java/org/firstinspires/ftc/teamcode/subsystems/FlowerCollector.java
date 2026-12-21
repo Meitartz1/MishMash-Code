@@ -19,6 +19,8 @@ public class FlowerCollector {
 
     private final Servo servo;
     private boolean down = false;
+    /** האם כבר שלחנו פקודה לסרבו. עד הפקודה הראשונה הסרבו לא מקבל כוח. */
+    private boolean commanded = false;
 
     public FlowerCollector(HardwareMap hardwareMap) {
         servo = hardwareMap.get(Servo.class, RobotConstants.FLOWER_SERVO);
@@ -31,14 +33,22 @@ public class FlowerCollector {
 
     /** מוריד את הרמפה לאיסוף מה-FLOWER. */
     public void down() {
+        if (commanded && down) {
+            return; // כבר למטה – לא שולחים שוב (TeleOp קורא לזה כל עוד הכפתור לחוץ)
+        }
         servo.setPosition(RobotConstants.FLOWER_DOWN_POSITION);
         down = true;
+        commanded = true;
     }
 
     /** מרים את הרמפה (מצב נסיעה). */
     public void up() {
+        if (commanded && !down) {
+            return; // כבר למעלה – לא שולחים שוב
+        }
         servo.setPosition(RobotConstants.FLOWER_UP_POSITION);
         down = false;
+        commanded = true;
     }
 
     public void toggle() {

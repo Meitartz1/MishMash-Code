@@ -51,6 +51,10 @@ public class Transfer {
     }
 
     public void setState(State newState) {
+        // אם המצב לא השתנה – לא שולחים שוב פקודה למנוע
+        if (newState == state) {
+            return;
+        }
         state = newState;
         switch (state) {
             case FEED:
@@ -76,5 +80,9 @@ public class Transfer {
 
     public Action offAction() {
         return new InstantAction(() -> off());
+    }
+
+    public Action reverseAction() {
+        return new InstantAction(() -> reverse());
     }
 }
