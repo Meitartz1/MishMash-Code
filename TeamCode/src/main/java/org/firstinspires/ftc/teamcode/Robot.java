@@ -1,0 +1,101 @@
+package org.firstinspires.ftc.teamcode;
+
+import com.acmerobotics.roadrunner.Action;
+import com.acmerobotics.roadrunner.Pose2d;
+import com.acmerobotics.roadrunner.SequentialAction;
+import com.acmerobotics.roadrunner.SleepAction;
+import com.qualcomm.robotcore.hardware.HardwareMap;
+
+import org.firstinspires.ftc.teamcode.subsystems.BallStopper;
+import org.firstinspires.ftc.teamcode.subsystems.FlowerCollector;
+import org.firstinspires.ftc.teamcode.subsystems.Intake;
+import org.firstinspires.ftc.teamcode.subsystems.Shooter;
+import org.firstinspires.ftc.teamcode.subsystems.Transfer;
+import org.firstinspires.ftc.teamcode.subsystems.Vision;
+
+/**
+ * "הרובוט" – מחזיק את כל תתי-המערכות במקום אחד.
+ *
+ * כל OpMode (TeleOp או אוטונומי) מתחיל כך:
+ *     Robot robot = new Robot(hardwareMap, startPose);
+ * ומקבל את כל המנגנונים מוכנים: robot.intake, robot.shooter וכו'.
+ *
+ * כאן נמצאים גם רצפים שמשלבים כמה מנגנונים יחד (כמו רצף הירי).
+ */
+public class Robot {
+
+    // public final = כל OpMode יכול להשתמש בהם, אבל אי אפשר להחליף אותם באובייקט אחר
+    public final MecanumDrive drive;
+    public final Intake intake;
+    public final Transfer transfer;
+    public final Shooter shooter;
+    public final FlowerCollector flower;
+    public final BallStopper stopper;
+    public final Vision vision;
+
+    /**
+     * יוצר את כל תתי-המערכות. נקרא ב-init – ולכן לא מזיז שום דבר (חוק G403).
+     *
+     * @param startPose המיקום שהרובוט מתחיל בו על המגרש (Road Runner צריך לדעת אותו)
+     */
+    public Robot(HardwareMap hardwareMap, Pose2d startPose) {
+        // MecanumDrive מגיע מ-Road Runner. הוא גם מפעיל bulk reads (קריאה מהירה מה-Hub).
+        drive = new MecanumDrive(hardwareMap, startPose);
+        intake = new Intake(hardwareMap);
+        transfer = new Transfer(hardwareMap);
+        shooter = new Shooter(hardwareMap);
+        flower = new FlowerCollector(hardwareMap);
+        stopper = new BallStopper(hardwareMap);
+        vision = new Vision(hardwareMap);
+    }
+
+    /**
+     * לקרוא פעם אחת מיד אחרי שלוחצים ▶ (אחרי waitForStart).
+     * כאן שולחים את הפקודות הראשונות לסרבואים – רק עכשיו מותר להם לזוז.
+     */
+    public void start() {
+        stopper.close(); // ברירת מחדל: מעצור סגור (מצב איסוף)
+        flower.up();     // רמפה למעלה (מצב נסיעה)
+    }
+
+    /** לקרוא בכל סיבוב של הלולאה ב-TeleOp. */
+    public void update() {
+        drive.updatePoseEstimate(); // מעדכן את המיקום מה-Pinpoint
+        shooter.update();
+    }
+
+    /** עוצר את כל המנגנונים (חוק G404 – הרובוט עוצר בסוף המשחק). */
+    public void stopAll() {
+        intake.off();
+        transfer.off();
+        shooter.stop();
+    }
+
+    // =====================================================================
+    // רצפים (Actions) שמשלבים כמה מנגנונים
+    // =====================================================================
+
+    /**
+     * רצף ירי מלא. עובד גם באוטונומי וגם ב-TeleOp.
+     *
+     *   1. מסובבים את השוטר ומחכים שיגיע למהירות.
+     *   2. פותחים את המעצור.
+     *   3. ההובלה דוחפת את הכדורים לשוטר.
+     *   4. עוצרים את ההובלה וסוגרים את המעצור.
+     *
+     * SequentialAction = מריץ את הפעולות אחת אחרי השנייה, לפי הסדר.
+     * השוטר נשאר מסתובב בסוף, כדי שהירי הבא יהיה מהיר. לעצור עם shooter.stop().
+     */
+    public Action shootAction() {
+        return new SequentialAction(
+                shooter.spinUpAction(),
+                shooter.waitUntilReadyAction(),
+                stopper.openAction(),
+                new SleepAction(RobotConstants.STOPPER_MOVE_TIME_SEC),
+                transfer.feedAction(),
+                new SleepAction(RobotConstants.SHOOT_FEED_TIME_SEC),
+                transfer.offAction(),
+                stopper.closeAction()
+        );
+    }
+}

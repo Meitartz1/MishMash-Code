@@ -58,21 +58,22 @@
 
 ## 3. מצב נוכחי
 
-**שלב: אפיון.** המאגר מכיל תיעוד בלבד; עדיין אין קוד.
+**שלב: שלד קוד מוכן.** יש בפרויקט FTC SDK 12.0, Road Runner, וכל המחלקות שלנו עם קוד לדוגמה.
+הקוד עובר קומפילציה, אבל **עדיין לא נבדק על הרובוט**.
 
-**הצעד הבא:** להשלים את השאלות הפתוחות, ואחר כך לכתוב מסמך ארכיטקטורה ולהעלות את שלד `road-runner-quickstart`.
+**הצעד הבא:**
+1. להתאים שמות ב-config: לחפש `TODO` בקוד ולעדכן שמות, כיוונים ומספרים (סעיף 8).
+2. לכייל את Road Runner עם ה-Pinpoint (OpModes בתיקייה `tuning`).
+3. לבדוק כל מנגנון בנפרד ב-TeleOp ולכוונן ערכים ב-FTC Dashboard.
 
 ### שאלות פתוחות
 
-- [ ] טבלת חומרה: שמות ב-Robot Configuration, סוגי מנועים/סרבואים, פורטים (סעיף 8)
-- [ ] אישור ההמלצה על ספריות (סעיף 4)
-- [ ] שפת הערות בקוד והודעות קומיט (המלצה: הערות בעברית)
+- [ ] טבלת חומרה: שמות ב-Robot Configuration ופורטים (סעיף 8)
 - [ ] זווית התקנת ה-Limelight – האם הוא רואה את ה-AprilTags שפונים כלפי מטה?
 - [ ] האם יש חיישן לספירת כדורים (נדרש בגלל G407 – מקסימום 4)?
-- [ ] האם הרובוט אוסף ויורה גם NECTAR, או רק POLLEN?
-- [ ] Flower: האם לסרבו יש רק שני מצבים (למעלה/למטה)?
-- [ ] Hive באוטונומי: כמה מצבים יש לזהות, ומתי – ב-`init` או תוך כדי נסיעה?
-- [ ] כיוון אוטומטי בעתיד: כפתור ב-TeleOp שמסובב את הרובוט ל-Hive?
+- [ ] Flower: האם לסרבו יש רק שני מצבים (למעלה/למטה)? (הקוד מניח שכן)
+- [ ] Hive באוטונומי: לבדוק על המגרש איזה CELL המצלמה רואה כשה-HIVE נוטה (`Vision.detectHiveTilt`)
+- [ ] אוטונומי: מערכת הצירים – האם הצד האדום הוא שיקוף של הכחול (`MainAuto.forAlliance`)?
 
 ---
 
@@ -90,10 +91,21 @@
 | הנעה | Mecanum | החלטת חומרה של הקבוצה |
 | מדידת מיקום | goBILDA Pinpoint | החלטת חומרה של הקבוצה; נתמך ישירות ב-Road Runner |
 | ניווט אוטונומי | Road Runner 1.0 | התלמידים כבר שולטים בו |
-| בסיס הפרויקט | `road-runner-quickstart` (מוצע) | כולל את ה-FTC SDK, `MecanumDrive`, Localizer ל-Pinpoint ו-OpModes לכיול |
-| ספריית מבנה | **מוצע:** ללא ספרייה – Road Runner Actions + מחלקות Subsystem שנכתוב בעצמנו. ⏳ ממתין לאישור | שיטה אחת בלבד (Actions) במקום שתיים; התלמידים רואים כל שורה; אפשר לעבור ל-SolversLib בהמשך אם יהיה צורך |
+| FTC SDK | 12.0 (מ-`FIRST-Tech-Challenge/FtcRobotController`) | הגרסה העדכנית לעונה |
+| בסיס הפרויקט | SDK רשמי + קבצי Road Runner מ-`road-runner-quickstart` | ה-quickstart עדיין על SDK 11, לכן לקחנו ממנו רק את קבצי Road Runner: `MecanumDrive`, Localizer ל-Pinpoint ו-OpModes לכיול |
+| ספריית מבנה | ללא ספרייה – Road Runner Actions + מחלקות Subsystem שכתבנו בעצמנו | שיטה אחת בלבד (Actions) במקום שתיים; התלמידים רואים כל שורה; אפשר לעבור ל-SolversLib בהמשך אם יהיה צורך |
 | כלי כיול | FTC Dashboard (כלול ב-quickstart) | כיול PIDF של השוטר וגרפים בזמן אמת מהמחשב |
 | מצלמה | Limelight 3A דרך המחלקה `Limelight3A` שב-SDK | נתמך ישירות, אין צורך בספרייה |
+| נהיגה ב-TeleOp | Field-Centric | "קדימה" בסטיק תמיד מרחיק מהנהג – קל יותר לנהוג; ה-Pinpoint נותן זווית מדויקת |
+| נהגים | שניים: gamepad1 נהיגה, gamepad2 מנגנונים | כל נהג מתרכז במשימה אחת |
+| אוטונומי | OpMode אחד עם בחירת ברית ומיקום ב-INIT | פחות כפילויות קוד |
+| רצף ירי | Action אחד (`Robot.shootAction`) לאוטונומי ול-TeleOp | אותו קוד בשני המקומות; ב-TeleOp רץ דרך `ActionRunner` בלי לעצור את הנהיגה |
+| שוטר | `DcMotorEx.setVelocity` עם PIDF שרץ על ה-Hub | פשוט ומדויק; אם לא יספיק – נכתוב בקר משלנו |
+| זיהוי לחיצות | `gamepad.aWasPressed()` וכו' – מובנה ב-SDK | אין צורך במחלקה משלנו |
+| הערות בקוד | עברית | התלמידים חדשים בתכנות |
+| איסוף והובלה | מנוע DC לכל אחד | החלטת חומרה |
+| שוטר – חומרה | שני מנועי DC | החלטת חומרה |
+| סוג כדורים | רק POLLEN | הרובוט אוסף רק את הכדורים הקטנים, לכן G408 לא רלוונטי |
 
 ---
 
@@ -166,9 +178,9 @@
 | מנגנון | תיאור | התנהגות |
 |---|---|---|
 | הנעה | Mecanum + goBILDA Pinpoint | ניווט עם Road Runner |
-| איסוף (Intake) | אוסף כדורים מהרצפה | ⏳ פרטים חסרים |
-| הובלה (Transfer) | מעביר כדורים מהאיסוף לירי | ⏳ פרטים חסרים |
-| ירי (Shooter) | flywheel | בקרת מהירות (velocity); יורים רק כשהמהירות בטווח היעד. **hood מתכוונן מתוכנן להמשך** – הקוד ישאיר לו מקום |
+| איסוף (Intake) | מנוע DC, אוסף POLLEN מהרצפה | דולק / כבוי / אחורה |
+| הובלה (Transfer) | מנוע DC, מעביר כדורים מהאיסוף לירי | דולק / כבוי / אחורה |
+| ירי (Shooter) | flywheel עם שני מנועי DC | בקרת מהירות (velocity); יורים רק כשהמהירות בטווח היעד. **hood מתכוונן מתוכנן להמשך** – הקוד ישאיר לו מקום |
 | Flower | סרבו עם רמפה בקצה | הסרבו יורד מתחת לפתח התחתון של ה-FLOWER והכדורים מתגלגלים לתוך הרובוט |
 | מעצור כדורים | סרבו | שני מצבים: **סגור** באיסוף (ברירת מחדל), **פתוח** בירי |
 | Limelight 3A | מצלמה | **עכשיו:** באוטונומי – זיהוי לאן ה-HIVE נוטה ובחירת מסלול. **בהמשך:** כיוון אוטומטי של ההנעה ל-HIVE |
@@ -177,36 +189,114 @@
 
 ## 7. ארכיטקטורה
 
-⏳ ממתין להחלטה. ייכתב אחרי שלב האפיון ויכלול:
+### מבנה הקבצים
 
-- מבנה החבילות (packages) בקוד.
-- תתי-המערכות (subsystems) של הרובוט ותפקיד כל אחת.
-- ה-OpModes: TeleOp ו-Autonomous.
-- איך הרכיבים מדברים זה עם זה.
+כל הקוד שלנו נמצא ב-`TeamCode/src/main/java/org/firstinspires/ftc/teamcode/`:
+
+```
+teamcode/
+├── MecanumDrive.java, PinpointLocalizer.java, Localizer.java, Drawing.java,
+│   messages/, tuning/                 ← Road Runner (מה-quickstart, כמעט בלי שינוי)
+├── TankDrive.java, OTOSLocalizer.java, *DeadWheelLocalizer.java
+│                                      ← Road Runner – לא בשימוש, נשארים כי tuning צריך אותם
+│
+├── Robot.java              ← "הרובוט": מחזיק את כל תתי-המערכות + רצף הירי
+├── RobotConstants.java     ← כל השמות והמספרים (@Config – ניתן לשינוי מ-Dashboard)
+│
+├── subsystems/             ← מחלקה לכל מנגנון
+│   ├── Intake.java           מנוע איסוף
+│   ├── Transfer.java         מנוע הובלה
+│   ├── Shooter.java          flywheel, 2 מנועים, בקרת מהירות
+│   ├── FlowerCollector.java  סרבו רמפה ל-FLOWER
+│   ├── BallStopper.java      סרבו מעצור
+│   └── Vision.java           Limelight + AprilTags של ה-HIVE
+│
+├── opmodes/
+│   ├── teleop/MainTeleOp.java   TeleOp, Field-Centric, שני נהגים
+│   └── auto/MainAuto.java       אוטונומי אחד עם בחירה ב-INIT
+│
+└── util/
+    ├── Alliance.java         RED / BLUE
+    ├── PoseStorage.java      מעביר מיקום וברית מהאוטונומי ל-TeleOp
+    ├── MatchTimer.java       שעון TeleOp + רטט ב-1:00 וב-0:20
+    └── ActionRunner.java     מריץ Actions ב-TeleOp בלי לעצור את הנהיגה
+```
+
+### התבנית של כל Subsystem
+
+כל מנגנון בנוי מארבעה חלקים, באותו סדר:
+
+1. **משתנים** – הרכיבים (`private final DcMotorEx motor`) והמצב הנוכחי.
+2. **בנאי** – מוצא את הרכיבים ב-`hardwareMap` ומגדיר כיוון. **לא מזיז כלום** (חוק G403).
+3. **פקודות** – פונקציות פשוטות: `on()`, `off()`, `open()`, `spinUp()`.
+4. **Actions** – אותן פקודות כ-Actions של Road Runner: `onAction()`, `openAction()`.
+
+### מחזור החיים של OpMode
+
+| שלב | מה קורה | מותר להזיז? |
+|---|---|---|
+| INIT | `new Robot(...)`, בחירות, קריאה מהמצלמה | **לא** (G403) |
+| START | `robot.start()` – סוגר מעצור, מרים רמפה | כן |
+| LOOP | `robot.update()`, נהיגה, מנגנונים, `actions.update()` | כן, **בלי `sleep()`** |
+| STOP | `robot.stopAll()` | – |
+
+### רצף הירי (`Robot.shootAction`)
+
+```
+סיבוב שוטר → המתנה למהירות (עד timeout) → פתיחת מעצור → הובלה דוחפת → עצירת הובלה → סגירת מעצור
+```
+
+### איך עובדים עם הקוד
+
+- כל מקום שצריך לשנות מסומן ב-`TODO`. ב-Android Studio: **View → Tool Windows → TODO** מציג את כולם.
+- מספרים (עוצמות, מיקומי סרבו, RPM, PIDF) – ב-`RobotConstants.java`. אפשר לכוונן ב-FTC Dashboard
+  (`http://192.168.43.1:8080/dash` כשמחוברים ל-Wi-Fi של הרובוט) ואז להעתיק את הערך הטוב לקוד.
+- שמות ההנעה וה-Pinpoint – ב-`MecanumDrive.java` (`leftFront` וכו') וב-`PinpointLocalizer.java` (`pinpoint`).
 
 ---
 
 ## 8. מפת חומרה
 
 השמות בטבלה חייבים להיות **זהים** לשמות ב-Robot Configuration על ה-Control Hub.
+השמות כאן הם ברירות המחדל בקוד. אם ב-config יש שם אחר – משנים בקוד (בקובץ שבעמודה האחרונה) ומעדכנים כאן.
 
-| מנגנון | רכיב | סוג | שם ב-config | פורט |
-|---|---|---|---|---|
-| הנעה | 4 מנועים | ⏳ | ⏳ | ⏳ |
-| הנעה | Pinpoint | goBILDA Pinpoint | ⏳ | I2C ⏳ |
-| איסוף | ⏳ | ⏳ | ⏳ | ⏳ |
-| הובלה | ⏳ | ⏳ | ⏳ | ⏳ |
-| ירי | ⏳ | ⏳ | ⏳ | ⏳ |
-| Flower | סרבו | ⏳ | ⏳ | ⏳ |
-| מעצור | סרבו | ⏳ | ⏳ | ⏳ |
-| מצלמה | Limelight 3A | USB | ⏳ | ⏳ |
-| חיישנים | ⏳ | ⏳ | ⏳ | ⏳ |
+| מנגנון | רכיב | סוג ב-config | שם ב-config (בקוד) | פורט | איפה בקוד |
+|---|---|---|---|---|---|
+| הנעה | מנוע קדמי שמאלי | DC Motor | `leftFront` | ⏳ | `MecanumDrive.java` |
+| הנעה | מנוע אחורי שמאלי | DC Motor | `leftBack` | ⏳ | `MecanumDrive.java` |
+| הנעה | מנוע אחורי ימני | DC Motor | `rightBack` | ⏳ | `MecanumDrive.java` |
+| הנעה | מנוע קדמי ימני | DC Motor | `rightFront` | ⏳ | `MecanumDrive.java` |
+| הנעה | Pinpoint | goBILDA Pinpoint | `pinpoint` | I2C ⏳ | `PinpointLocalizer.java` |
+| איסוף | מנוע | DC Motor | `intake` | ⏳ | `RobotConstants.java` |
+| הובלה | מנוע | DC Motor | `transfer` | ⏳ | `RobotConstants.java` |
+| ירי | מנוע שמאלי | DC Motor | `shooterLeft` | ⏳ | `RobotConstants.java` |
+| ירי | מנוע ימני | DC Motor | `shooterRight` | ⏳ | `RobotConstants.java` |
+| Flower | סרבו | Servo | `flower` | ⏳ | `RobotConstants.java` |
+| מעצור | סרבו | Servo | `stopper` | ⏳ | `RobotConstants.java` |
+| מצלמה | Limelight 3A | Limelight3A | `limelight` | USB | `RobotConstants.java` |
 
 ---
 
 ## 9. התקנה, בנייה וצריבה לרובוט
 
-⏳ ייכתב אחרי שנעלה את שלד הפרויקט. יכלול: התקנת Android Studio, פתיחת הפרויקט, בנייה, חיבור ל-Control Hub וצריבה.
+### התקנה (פעם אחת לכל מחשב)
+
+1. להתקין [Android Studio](https://developer.android.com/studio) (הגרסה העדכנית).
+2. לשכפל את המאגר: ב-Android Studio – **File → New → Project from Version Control**, להדביק
+   `https://github.com/Meitartz1/MishMash-Code` וללחוץ **Clone**.
+3. לחכות שה-Gradle Sync יסתיים (בפעם הראשונה זה לוקח כמה דקות – מוריד את ה-SDK ואת Road Runner).
+
+### בנייה וצריבה
+
+1. להתחבר ל-Wi-Fi של ה-Control Hub (או בכבל USB).
+2. לוודא שה-Hub מופיע ברשימת המכשירים למעלה ב-Android Studio.
+3. ללחוץ על ▶ **Run 'TeamCode'**.
+4. ב-Driver Station: לבחור OpMode מהקבוצה **MishMash** – `Main TeleOp` או `Main Auto`.
+
+### לפני הנסיעה הראשונה – כיול Road Runner
+
+לפי [המדריך הרשמי של Road Runner](https://rr.brott.dev/docs/v1-0/tuning/), עם ה-OpModes שבתיקייה `tuning`.
+הערכים נכנסים ל-`MecanumDrive.java` (`PARAMS`) ול-`PinpointLocalizer.java` (`PARAMS`).
 
 ---
 
@@ -248,6 +338,7 @@
 |---|---|---|
 | 2026-12-20 | פתיחת המאגר: README ראשוני וקובץ כללים ל-Claude | `README.md`, `CLAUDE.md` |
 | 2026-12-20 | תיעוד החלטות (Java, Android Studio, Mecanum, Pinpoint, Road Runner, ענף + PR), סיכום חוקי BioBuzz ותיאור המנגנונים | `README.md`, `CLAUDE.md` |
+| 2026-12-21 | שלד הפרויקט: FTC SDK 12.0, Road Runner עם Pinpoint, כל ה-Subsystems, TeleOp Field-Centric ואוטונומי לדוגמה | `TeamCode/**`, `README.md` |
 
 ---
 

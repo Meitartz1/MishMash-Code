@@ -1,3 +1,5 @@
+apply plugin: 'com.android.application'
+
 //
 // build.gradle in TeamCode
 //
@@ -7,7 +9,6 @@
 // the build definitions, you can place those customizations in this file, but
 // please think carefully as to whether such customizations are really necessary
 // before doing so.
-
 
 // Custom definitions may go here
 
@@ -23,6 +24,7 @@ android {
     }
 }
 
+// MishMash: המאגר שממנו מורידים את Road Runner ו-FTC Dashboard
 repositories {
     maven {
         url = 'https://maven.brott.dev/'
@@ -32,6 +34,7 @@ repositories {
 dependencies {
     implementation project(':FtcRobotController')
 
+    // MishMash: Road Runner (ניווט) ו-FTC Dashboard (כיול בזמן אמת), לפי road-runner-quickstart
     implementation "com.acmerobotics.roadrunner:ftc:0.1.25"
     implementation "com.acmerobotics.roadrunner:core:1.0.1"
     implementation "com.acmerobotics.roadrunner:actions:1.0.1"
