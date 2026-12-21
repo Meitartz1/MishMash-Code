@@ -13,6 +13,8 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import org.firstinspires.ftc.teamcode.Robot;
 import org.firstinspires.ftc.teamcode.RobotConstants;
 import org.firstinspires.ftc.teamcode.util.ActionRunner;
+import org.firstinspires.ftc.teamcode.util.Alliance;
+import org.firstinspires.ftc.teamcode.util.HiveLock;
 import org.firstinspires.ftc.teamcode.util.MatchTimer;
 import org.firstinspires.ftc.teamcode.util.PoseStorage;
 
@@ -28,7 +30,9 @@ import org.firstinspires.ftc.teamcode.util.PoseStorage;
  *   כתף שמאלית (LB)   – לחיצה ממושכת: הוצאה (איסוף + הובלה החוצה)
  *   הדק ימני (RT)     – הפעלת השוטר
  *   הדק שמאלי (LT)    – עצירת השוטר
- *   X                 – (בעתיד) כיוון אוטומטי ל-HIVE – עוד לא קיים בקוד החדש
+ *   X                 – נעילה על ה-HIVE: הרובוט מסתובב ל-CELL של הברית שלנו ונשאר מכוון אליו,
+ *                       גם תוך כדי נסיעה עם הסטיק השמאלי. רטט = המצלמה לא רואה CELL שלנו.
+ *                       ביטול: הזזת הסטיק הימני
  *
  * gamepad2 – מפעיל:
  *   כתף שמאלית (LB)   – לחיצה ממושכת: מעצור פתוח (ירי). כשעוזבים – המעצור נסגר
@@ -50,6 +54,7 @@ public class MainTeleOp extends LinearOpMode {
     public static double DRIVER_FORWARD_HEADING = Math.toRadians(90);
 
     private Robot robot;
+    private HiveLock hiveLock;
     private final ActionRunner actions = new ActionRunner();
     private final MatchTimer matchTimer = new MatchTimer();
 
@@ -62,10 +67,18 @@ public class MainTeleOp extends LinearOpMode {
         // שימו לב: כאן לא מזיזים שום מנוע או סרבו! (חוק G403)
         robot = new Robot(hardwareMap, PoseStorage.currentPose);
 
-        telemetry.addData("מצב", "מוכן – לחצו ▶");
-        telemetry.update();
+        hiveLock = new HiveLock(robot.vision);
 
-        waitForStart();
+        // הברית מגיעה מהאוטונומי. אם לא הרצנו אוטונומי (אימון) – בוחרים כאן.
+        while (opModeInInit()) {
+            if (gamepad1.xWasPressed()) PoseStorage.alliance = Alliance.BLUE;
+            if (gamepad1.bWasPressed()) PoseStorage.alliance = Alliance.RED;
+            telemetry.addData("מצב", "מוכן – לחצו ▶");
+            telemetry.addData("ברית (X=כחול, B=אדום)", PoseStorage.alliance);
+            telemetry.update();
+        }
+
+        if (isStopRequested()) return;
 
         // ================= START =================
         robot.start();
@@ -94,10 +107,6 @@ public class MainTeleOp extends LinearOpMode {
             driverForwardHeading = robot.drive.localizer.getPose().heading.toDouble();
         }
 
-        // TODO (בעתיד): gamepad1.x – כיוון אוטומטי ל-HIVE עם ה-Limelight.
-        //       כשיהיה: כל עוד הכיוון האוטומטי פעיל, הוא שולט בסיבוב,
-        //       ותזוזה של סטיק מבטלת אותו – כמו בקוד הקודם.
-
         // בג'ויסטיק, "למעלה" הוא מספר שלילי – לכן המינוס
         double forward = applyDeadband(-gamepad1.left_stick_y);
         double left = applyDeadband(-gamepad1.left_stick_x);
@@ -105,9 +114,21 @@ public class MainTeleOp extends LinearOpMode {
 
         // Field-Centric: מסובבים את הכיוון שהנהג ביקש בזווית שבין "קדימה של הנהג" ל"קדימה של הרובוט".
         // כך "קדימה" בסטיק תמיד מרחיק את הרובוט מהנהג.
-        double robotHeading = robot.drive.localizer.getPose().heading.toDouble();
+        Rotation2d heading = robot.drive.localizer.getPose().heading;
+        double robotHeading = heading.toDouble();
         Vector2d driverInput = new Vector2d(forward, left);
         Vector2d robotInput = Rotation2d.exp(driverForwardHeading - robotHeading).times(driverInput);
+
+        // נעילה על ה-HIVE: X נועל, הסטיק הימני מבטל. הסטיק השמאלי ממשיך להסיע כרגיל.
+        if (gamepad1.xWasPressed() && !hiveLock.lock(PoseStorage.alliance, heading)) {
+            gamepad1.rumble(200); // המצלמה לא רואה CELL שלנו – אין על מה להינעל
+        }
+        if (turn != 0) {
+            hiveLock.unlock();
+        }
+        if (hiveLock.isLocked()) {
+            turn = hiveLock.calculateTurn(heading, robot.getHeadingVelocity());
+        }
 
         robot.drive.setDrivePowers(new PoseVelocity2d(robotInput, turn));
     }
@@ -171,6 +192,10 @@ public class MainTeleOp extends LinearOpMode {
         telemetry.addData("FLOWER פתוח (דקה אחרונה)", matchTimer.isFlowerUnlocked());
         telemetry.addData("מיקום", "x=%.1f  y=%.1f  זווית=%.0f°",
                 pose.position.x, pose.position.y, Math.toDegrees(pose.heading.toDouble()));
+        telemetry.addData("ברית", PoseStorage.alliance);
+        telemetry.addData("נעילה על HIVE", hiveLock.isLocked()
+                ? hiveLock.getCell() + (hiveLock.isOnTarget() ? " – מכוון" : " – מסתובב / לא רואה")
+                : "כבויה");
         telemetry.addData("איסוף", robot.intake.getState());
         telemetry.addData("הובלה", robot.transfer.getState());
         telemetry.addData("שוטר (ticks/s)", "%.0f / %.0f",

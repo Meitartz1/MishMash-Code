@@ -37,6 +37,9 @@ public class Robot {
     public final BallStopper stopper;
     public final Vision vision;
 
+    /** מהירות הסיבוב של הרובוט, ברדיאנים לשנייה. מתעדכנת ב-update(). */
+    private double headingVelocity = 0;
+
     /**
      * יוצר את כל תתי-המערכות. נקרא ב-init – ולכן לא מזיז שום דבר (חוק G403).
      *
@@ -64,8 +67,13 @@ public class Robot {
 
     /** לקרוא בכל סיבוב של הלולאה ב-TeleOp. */
     public void update() {
-        drive.updatePoseEstimate(); // מעדכן את המיקום מה-Pinpoint
-        shooter.update();           // בקר המהירות של השוטר
+        // מעדכן את המיקום מה-Pinpoint, ומקבל בחזרה את מהירות הרובוט
+        headingVelocity = drive.updatePoseEstimate().angVel;
+        shooter.update(); // בקר המהירות של השוטר
+    }
+
+    public double getHeadingVelocity() {
+        return headingVelocity;
     }
 
     /**
