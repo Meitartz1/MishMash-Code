@@ -21,8 +21,8 @@ import java.util.List;
  *   CELL כחול, צד רחוק מהקהל : 42-45
  *
  * שימושים:
- *   עכשיו  – באוטונומי: לזהות לאן ה-HIVE נוטה ולבחור מסלול.
- *   בעתיד  – כיוון אוטומטי של ההנעה ל-HIVE (getTargetXDegrees).
+ *   באוטונומי – לזהות לאן ה-HIVE נוטה ולבחור מסלול.
+ *   ב-TeleOp – נעילת הסיבוב של הרובוט על ה-HIVE (ראו HiveLock).
  *
  * הפעלת המצלמה ב-init מותרת – היא לא מזיזה שום חלק ברובוט.
  */
@@ -117,16 +117,61 @@ public class Vision {
     }
 
     /**
-     * כמה מעלות ה-CELL נמצא ימינה/שמאלה ממרכז התמונה.
-     * לשימוש עתידי בכיוון אוטומטי. מחזיר Double.NaN אם ה-CELL לא נראה.
+     * כמה מעלות ה-CELL נמצא ימינה (חיובי) או שמאלה (שלילי) ממרכז התמונה.
+     * ממוצע של כל התגים שרואים מה-CELL, כדי לכוון לאמצע שלו ולא לתג בודד.
+     * מחזיר Double.NaN אם ה-CELL לא נראה.
      */
     public double getTargetXDegrees(Cell cell) {
+        double sum = 0;
+        int count = 0;
         for (LLResultTypes.FiducialResult tag : getVisibleTags()) {
             if (cell.contains(tag.getFiducialId())) {
-                return tag.getTargetXDegrees();
+                sum += tag.getTargetXDegrees();
+                count++;
             }
         }
-        return Double.NaN;
+        return count > 0 ? sum / count : Double.NaN;
+    }
+
+    /**
+     * מוצא CELL של הברית שלנו שהמצלמה רואה כרגע.
+     *
+     * @param current ה-CELL שכבר נעולים עליו (או null). אם עדיין רואים אותו – נשארים עליו,
+     *                כדי שהרובוט לא יקפוץ בין שני CELLS.
+     * @return ה-CELL, או null אם לא רואים אף CELL שלנו
+     */
+    public Cell findAllianceCell(Alliance alliance, Cell current) {
+        Cell audienceCell = (alliance == Alliance.RED) ? Cell.RED_AUDIENCE : Cell.BLUE_AUDIENCE;
+        Cell farCell = (alliance == Alliance.RED) ? Cell.RED_FAR : Cell.BLUE_FAR;
+
+        List<Cell> visible = getVisibleCells();
+        if (current != null && visible.contains(current)) {
+            return current;
+        }
+        boolean seesAudience = visible.contains(audienceCell);
+        boolean seesFar = visible.contains(farCell);
+        if (seesAudience && seesFar) {
+            // רואים את שניהם – בוחרים את הקרוב יותר למרכז התמונה
+            boolean audienceIsCloser = Math.abs(getTargetXDegrees(audienceCell))
+                    <= Math.abs(getTargetXDegrees(farCell));
+            return audienceIsCloser ? audienceCell : farCell;
+        }
+        if (seesAudience) {
+            return audienceCell;
+        }
+        return seesFar ? farCell : null;
+    }
+
+    /** true אם התמונה האחרונה חדשה מספיק. false אם המצלמה נתקעה או התנתקה. */
+    public boolean hasFreshFrame() {
+        LLResult result = limelight.getLatestResult();
+        return result != null && result.getStaleness() <= RobotConstants.LIMELIGHT_MAX_STALENESS_MS;
+    }
+
+    /** חותמת הזמן של התמונה האחרונה. משתנה רק כשמגיעה תמונה חדשה. */
+    public double getFrameTimestamp() {
+        LLResult result = limelight.getLatestResult();
+        return result == null ? Double.NaN : result.getTimestamp();
     }
 
     /** כמה תגים המצלמה רואה כרגע – שימושי ל-telemetry. */
