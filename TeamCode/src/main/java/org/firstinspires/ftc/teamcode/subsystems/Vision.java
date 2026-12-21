@@ -86,6 +86,11 @@ public class Vision {
         return cells;
     }
 
+    /** true אם המצלמה רואה כרגע לפחות תג אחד של ה-CELL הזה. */
+    public boolean sees(Cell cell) {
+        return getVisibleCells().contains(cell);
+    }
+
     /**
      * מזהה לאן ה-HIVE של הברית שלנו נוטה.
      *

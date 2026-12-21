@@ -40,6 +40,7 @@ public class Shooter {
     private final VoltageSensor voltageSensor;
 
     private double targetVelocity = 0; // ticks לשנייה
+    private boolean reversing = false;  // מצב מיוחד: מסובבים אחורה כדי לשחרר כדור תקוע
 
     // משתנים של בקר ה-PIDF
     private final ElapsedTime pidTimer = new ElapsedTime();
@@ -74,6 +75,28 @@ public class Shooter {
         setTargetVelocity(RobotConstants.SHOOTER_TARGET_VELOCITY);
     }
 
+    /** מתחיל לסובב את ה-flywheel למהירות שנבחרה (ticks לשנייה) – למשל מהירות אחרת באוטונומי. */
+    public void spinUp(double ticksPerSecond) {
+        setTargetVelocity(ticksPerSecond);
+    }
+
+    /** אם ה-flywheel עומד – מתחיל לסובב למהירות ברירת המחדל. אם כבר מסתובב – לא משנה את היעד. */
+    public void ensureSpinning() {
+        if (targetVelocity <= 0) {
+            spinUp();
+        }
+    }
+
+    /**
+     * מסובב את ה-flywheel אחורה בכוח מלא – לשחרור כדור תקוע.
+     * נשאר במצב הזה עד שקוראים ל-stop() או ל-spinUp().
+     */
+    public void reverse() {
+        setTargetVelocity(0);
+        reversing = true;
+        setPower(-1.0);
+    }
+
     /** עוצר את ה-flywheel. */
     public void stop() {
         setTargetVelocity(0);
@@ -81,6 +104,7 @@ public class Shooter {
 
     /** קובע מהירות יעד ב-ticks לשנייה. הכוח עצמו מתעדכן ב-update(). */
     public void setTargetVelocity(double ticksPerSecond) {
+        reversing = false; // כל פקודת מהירות מבטלת את מצב "אחורה"
         if (ticksPerSecond != targetVelocity) {
             // יעד חדש – מאפסים את הזיכרון של הבקר
             integral = 0;
@@ -101,6 +125,9 @@ public class Shooter {
      *   ואז: כוח * (מתח אידיאלי / מתח נוכחי)  ← פיצוי מתח
      */
     public void update() {
+        if (reversing) {
+            return; // במצב "אחורה" הכוח קבוע (-1), אין מה לחשב
+        }
         if (targetVelocity <= 0) {
             setPower(0);
             return;
@@ -152,6 +179,14 @@ public class Shooter {
         return new InstantAction(() -> spinUp());
     }
 
+    public Action spinUpAction(double ticksPerSecond) {
+        return new InstantAction(() -> spinUp(ticksPerSecond));
+    }
+
+    public Action ensureSpinningAction() {
+        return new InstantAction(() -> ensureSpinning());
+    }
+
     public Action stopAction() {
         return new InstantAction(() -> stop());
     }
@@ -186,7 +221,14 @@ public class Shooter {
 
     // ---------- פונקציות עזר ----------
 
+    private double lastPower = Double.NaN;
+
     private void setPower(double power) {
+        // שולחים פקודה למנועים רק אם הכוח השתנה (חוסך זמן בלולאה)
+        if (power == lastPower) {
+            return;
+        }
+        lastPower = power;
         leftMotor.setPower(power);
         rightMotor.setPower(power);
     }

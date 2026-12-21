@@ -96,6 +96,39 @@ public class Robot {
     // רצפים (Actions) שמשלבים כמה מנגנונים
     // =====================================================================
 
+    // ---------- איסוף ----------
+
+    /** איסוף: האיסוף וההובלה מכניסים כדורים (המעצור סגור, אז הכדורים נעצרים לפני השוטר). */
+    public void collect() {
+        intake.on();
+        transfer.feed();
+    }
+
+    /** הוצאה: האיסוף וההובלה מוציאים כדורים החוצה. */
+    public void eject() {
+        intake.reverse();
+        transfer.reverse();
+    }
+
+    /** עוצר את האיסוף וההובלה. */
+    public void stopCollecting() {
+        intake.off();
+        transfer.off();
+    }
+
+    public Action collectAction() {
+        return new InstantAction(() -> collect());
+    }
+
+    public Action stopCollectingAction() {
+        return new InstantAction(() -> stopCollecting());
+    }
+
+    /** ירי עם זמן הזנה ברירת מחדל (RobotConstants.SHOOT_FEED_TIME_SEC). */
+    public Action shootAction() {
+        return shootAction(RobotConstants.SHOOT_FEED_TIME_SEC);
+    }
+
     /**
      * רצף ירי מלא. עובד גם באוטונומי וגם ב-TeleOp.
      *
@@ -106,11 +139,14 @@ public class Robot {
      *   4. עוצרים את ההובלה, מחזירים את האיסוף למצב שהיה לפני הירי, וסוגרים את המעצור.
      *
      * SequentialAction = מריץ את הפעולות אחת אחרי השנייה, לפי הסדר.
+     * אם השוטר כבר מסתובב (למשל במהירות של מסלול אוטונומי) – הרצף לא משנה את המהירות.
      * השוטר נשאר מסתובב בסוף, כדי שהירי הבא יהיה מהיר. לעצור עם shooter.stop().
+     *
+     * @param feedTimeSec כמה שניות ההובלה דוחפת כדורים לשוטר
      */
-    public Action shootAction() {
+    public Action shootAction(double feedTimeSec) {
         return new SequentialAction(
-                shooter.spinUpAction(),
+                shooter.ensureSpinningAction(),
                 shooter.waitUntilReadyAction(),
                 stopper.openAction(),
                 new SleepAction(RobotConstants.STOPPER_MOVE_TIME_SEC),
@@ -120,7 +156,7 @@ public class Robot {
                     intake.on();
                 }),
                 transfer.feedAction(),
-                new SleepAction(RobotConstants.SHOOT_FEED_TIME_SEC),
+                new SleepAction(feedTimeSec),
                 transfer.offAction(),
                 // מחזירים את האיסוף למצב שהיה לפני הירי (דולק / כבוי)
                 new InstantAction(() -> intake.setState(intakeStateBeforeShot)),

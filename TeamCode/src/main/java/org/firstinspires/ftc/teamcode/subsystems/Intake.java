@@ -36,6 +36,9 @@ public class Intake {
     private final DcMotorEx motor;
     private State state = State.OFF;
 
+    /** העוצמה של מצב INTAKE. ב-TeleOp: INTAKE_POWER, באוטונומי: INTAKE_AUTO_POWER. */
+    private double collectPower = RobotConstants.INTAKE_POWER;
+
     // ---------- 2. בנאי (constructor) ----------
     // נקרא פעם אחת, כשכותבים: new Intake(hardwareMap)
     public Intake(HardwareMap hardwareMap) {
@@ -76,14 +79,26 @@ public class Intake {
         }
     }
 
+    /** קובע את העוצמה של מצב האיסוף (למשל עוצמה נמוכה יותר באוטונומי). */
+    public void setCollectPower(double power) {
+        collectPower = power;
+        if (state == State.INTAKE) {
+            motor.setPower(collectPower); // אם האיסוף כבר דולק – מעדכנים מיד
+        }
+    }
+
     /** קובע מצב ומעדכן את המנוע מיד. */
     public void setState(State newState) {
+        // אם המצב לא השתנה – לא שולחים שוב פקודה למנוע (חוסך זמן בלולאה)
+        if (newState == state) {
+            return;
+        }
         state = newState;
 
         // switch = בוחר מה לעשות לפי הערך של state
         switch (state) {
             case INTAKE:
-                motor.setPower(RobotConstants.INTAKE_POWER);
+                motor.setPower(collectPower);
                 break;
             case REVERSE:
                 motor.setPower(RobotConstants.INTAKE_REVERSE_POWER);
