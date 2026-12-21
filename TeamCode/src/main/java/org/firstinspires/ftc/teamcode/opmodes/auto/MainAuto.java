@@ -10,7 +10,6 @@ import com.acmerobotics.roadrunner.TranslationalVelConstraint;
 import com.acmerobotics.roadrunner.Vector2d;
 import com.acmerobotics.roadrunner.VelConstraint;
 import com.acmerobotics.roadrunner.ftc.Actions;
-import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
@@ -23,11 +22,14 @@ import org.firstinspires.ftc.teamcode.util.PoseStorage;
 import org.firstinspires.ftc.teamcode.util.WaitUntilAction;
 
 /**
- * האוטונומי הראשי – OpMode אחד לכל המסלולים ולשתי הבריתות.
+ * הבסיס של כל האוטונומיים: כל המסלולים וכל הלוגיקה נמצאים כאן, פעם אחת.
  *
- * ב-INIT (לפני ▶) בוחרים עם gamepad1:
- *   X = ברית כחולה,  B = ברית אדומה
- *   D-pad למעלה / למטה = בחירת מסלול
+ * המחלקה הזו לא מופיעה ב-Driver Station. מה שמופיע שם הן התוכניות שב-RedAutos.java
+ * וב-BlueAutos.java. כל תוכנית רק אומרת איזו ברית ואיזה מסלול.
+ * הבחירה נעשית ברשימה ב-Driver Station, ואסור לגעת בשלט אחרי INIT –
+ * לכן אין כאן אף קריאה ל-gamepad.
+ *
+ * abstract = מחלקה שאי אפשר להריץ לבד, רק לבנות עליה מחלקות אחרות (extends).
  *
  * המסלולים הועברו מהקוד הקודם של הקבוצה (רק הנקודות, הזמנים והסדר – הלוגיקה כתובה מחדש):
  *   TWO_TIP_AND_PARK  ← RedTwoTipAndPark / BlueTwoTipAndPark
@@ -46,8 +48,7 @@ import org.firstinspires.ftc.teamcode.util.WaitUntilAction;
  *
  * כל הנקודות באינצ'ים, זוויות במעלות (Math.toRadians ממיר לרדיאנים).
  */
-@Autonomous(name = "Main Auto", group = "MishMash", preselectTeleOp = "Main TeleOp")
-public class MainAuto extends LinearOpMode {
+public abstract class MainAuto extends LinearOpMode {
 
     /** המסלולים האפשריים. */
     public enum Routine {
@@ -77,37 +78,33 @@ public class MainAuto extends LinearOpMode {
     private static final double HIVE_SETTLE_TIME = 3.0;     // WAIT_FOR_PARTNER: זמן ל-HIVE להתייצב
     private static final double FORWARD_TARGET_X = 6.7;     // FORWARD: לאן נוסעים
 
-    // ===================== בחירות ב-INIT =====================
-    private Alliance alliance = Alliance.RED;
-    private Routine routine = Routine.TWO_TIP_AND_PARK;
+    // ===================== נקבע לפי התוכנית שנבחרה ב-Driver Station =====================
+    private final Alliance alliance;
+    private final Routine routine;
 
     private Robot robot;
     /** שעון מתחילת האוטונומי (מהרגע שלחצו ▶). */
     private final ElapsedTime autoTimer = new ElapsedTime();
 
+    /** נקרא מהתוכניות שב-RedAutos וב-BlueAutos. */
+    protected MainAuto(Alliance alliance, Routine routine) {
+        this.alliance = alliance;
+        this.routine = routine;
+    }
+
     @Override
     public void runOpMode() {
         // ================= INIT =================
-        // רק בחירות וקריאה מהמצלמה – שום דבר לא זז (חוקים G401, G403)
+        // רק בניית המסלול וקריאה מהמצלמה – שום דבר לא זז (חוקים G401, G403)
         robot = new Robot(hardwareMap, START_GARDEN_SIDE);
 
         // בונים את המסלול כבר ב-INIT: חישוב המסלולים לוקח זמן, ולא רוצים לבזבז אותו אחרי ▶.
-        // בונים מחדש בכל פעם שבוחרים מסלול אחר. (הברית נבדקת רק בזמן הריצה – לא צריך לבנות מחדש.)
         Action plannedRoutine = buildRoutine(routine);
 
         // opModeInInit() = true כל עוד לא לחצו ▶
         while (opModeInInit()) {
-            Routine previousSelection = routine;
-            if (gamepad1.xWasPressed()) alliance = Alliance.BLUE;
-            if (gamepad1.bWasPressed()) alliance = Alliance.RED;
-            if (gamepad1.dpadUpWasPressed()) routine = previousRoutine(routine);
-            if (gamepad1.dpadDownWasPressed()) routine = nextRoutine(routine);
-            if (routine != previousSelection) {
-                plannedRoutine = buildRoutine(routine);
-            }
-
-            telemetry.addData("ברית (X=כחול, B=אדום)", alliance);
-            telemetry.addData("מסלול (D-pad ↑/↓)", routine);
+            telemetry.addData("ברית", alliance);
+            telemetry.addData("מסלול", routine);
             telemetry.addData("CELLS שהמצלמה רואה", robot.vision.getVisibleCells());
             telemetry.update();
         }
@@ -116,6 +113,8 @@ public class MainAuto extends LinearOpMode {
 
         // ================= START =================
         autoTimer.reset();
+        // שומרים את הברית ל-TeleOp כבר עכשיו – כך היא עוברת גם אם האוטונומי נעצר באמצע
+        PoseStorage.alliance = alliance;
         robot.drive.localizer.setPose(startPoseFor(routine));
         robot.start();
         robot.intake.setCollectPower(RobotConstants.INTAKE_AUTO_POWER);
@@ -125,9 +124,8 @@ public class MainAuto extends LinearOpMode {
 
         // ================= END =================
         robot.stopAll();
-        // שומרים את המיקום והברית בשביל ה-TeleOp
+        // שומרים את המיקום בשביל ה-TeleOp
         PoseStorage.currentPose = robot.drive.localizer.getPose();
-        PoseStorage.alliance = alliance;
     }
 
     private Pose2d startPoseFor(Routine r) {
@@ -437,15 +435,5 @@ public class MainAuto extends LinearOpMode {
             default:
                 return redCell;
         }
-    }
-
-    private static Routine nextRoutine(Routine r) {
-        Routine[] all = Routine.values();
-        return all[(r.ordinal() + 1) % all.length];
-    }
-
-    private static Routine previousRoutine(Routine r) {
-        Routine[] all = Routine.values();
-        return all[(r.ordinal() - 1 + all.length) % all.length];
     }
 }

@@ -100,12 +100,12 @@
 | מצלמה | Limelight 3A דרך המחלקה `Limelight3A` שב-SDK | נתמך ישירות, אין צורך בספרייה |
 | נהיגה ב-TeleOp | Field-Centric | "קדימה" בסטיק תמיד מרחיק מהנהג – קל יותר לנהוג; ה-Pinpoint נותן זווית מדויקת |
 | נהגים | שניים; מיפוי הכפתורים **זהה ל-TeleOp הקודם** (ראו סעיף 7) | הנהגים כבר מכירים אותו – יישור קו בין הקוד הישן לחדש |
-| אוטונומי | OpMode אחד (`MainAuto`) עם בחירת ברית ומסלול ב-INIT; 4 המסלולים של הקוד הקודם | פחות כפילויות קוד; המסלולים נבנים כבר ב-INIT כדי לא לבזבז זמן אחרי ▶ |
+| אוטונומי | תוכנית נפרדת לכל ברית ומסלול (`RedAutos`, `BlueAutos`), וכל הלוגיקה פעם אחת ב-`MainAuto`. **בלי שימוש בשלט אחרי INIT** | אסור לגעת בשלט אחרי INIT, לכן בוחרים ברשימה ב-Driver Station; אין כפילות של קוד; המסלולים נבנים כבר ב-INIT כדי לא לבזבז זמן אחרי ▶ |
 | מערכת צירים לשתי הבריתות | אותן נקודות לאדום ולכחול; רק ה-CELL שהמצלמה מחפשת מתחלף (`MainAuto.forAlliance`) | המגרש סימטרי בסיבוב 180°; כך עבד גם הקוד הקודם. ב-TeleOp: "קדימה" של הנהג = 90° לשתי הבריתות |
 | רצף ירי | Action אחד (`Robot.shootAction`) לאוטונומי ול-TeleOp | אותו קוד בשני המקומות; ב-TeleOp רץ דרך `ActionRunner` בלי לעצור את הנהיגה |
 | שוטר | בקר PIDF בקוד שלנו + פיצוי מתח, מהירות נמדדת מ-`ShooterL` בלבד | רק ל-`ShooterL` יש כבל אנקודר; אותו חישוב כמו בקוד הקודם של הקבוצה, כדי שהמקדמים המכוילים יעבדו |
 | נעילה על ה-HIVE | לפי זווית התג במצלמה (`tx`), בלי מיקום במגרש. ה-Pinpoint משמש רק לזווית הרובוט בין תמונה לתמונה. X נועל, הסטיק הימני מבטל, והנסיעה נשארת פעילה | סטייה במיקום במגרש לא משפיעה; הנעילה ממשיכה לעקוב כשהרובוט או ה-HIVE זזים. המשגר והמצלמה פונים שניהם לאחור |
-| ברית ב-TeleOp | מגיעה מהאוטונומי; אפשר לשנות ב-INIT של ה-TeleOp (X = כחול, B = אדום) | הנעילה חייבת לדעת איזה HIVE שלנו, גם באימון בלי אוטונומי |
+| ברית ב-TeleOp | מגיעה מהאוטונומי, בלי לגעת בשלט. רק לאימון בלי אוטונומי: אפשר לשנות ב-INIT של ה-TeleOp (X = כחול, B = אדום) | הנעילה חייבת לדעת איזה HIVE שלנו, גם באימון בלי אוטונומי |
 | זיהוי לחיצות | `gamepad.aWasPressed()` וכו' – מובנה ב-SDK | אין צורך במחלקה משלנו |
 | הערות בקוד | עברית | התלמידים חדשים בתכנות |
 | הקוד הקודם של הקבוצה | לוקחים ממנו **רק ערכים יבשים** (שמות config, PIDF, כיולים, מיקומי סרבו, כיוונים) – לא לוגיקה | הוא נכתב על ידי תלמידים בלי ניסיון; כל הלוגיקה נכתבת מחדש לפי הארכיטקטורה כאן |
@@ -220,7 +220,10 @@ teamcode/
 │
 ├── opmodes/
 │   ├── teleop/MainTeleOp.java   TeleOp, Field-Centric, שני נהגים, כפתורים כמו בקוד הקודם
-│   └── auto/MainAuto.java       אוטונומי אחד: בחירת ברית + 4 מסלולים ב-INIT
+│   └── auto/
+│       ├── MainAuto.java        הבסיס: 4 המסלולים וכל הלוגיקה (לא מופיע ב-Driver Station)
+│       ├── RedAutos.java        4 התוכניות של הברית האדומה
+│       └── BlueAutos.java       4 התוכניות של הברית הכחולה
 │
 └── util/
     ├── Alliance.java         RED / BLUE
@@ -253,7 +256,14 @@ teamcode/
 
 ### המסלולים האוטונומיים (`MainAuto`)
 
-בוחרים ב-INIT עם gamepad1: X = כחול, B = אדום, D-pad ↑/↓ = מסלול.
+בוחרים ברשימת ה-Autonomous ב-Driver Station, **לפני** INIT. אחרי INIT לא נוגעים בשלט.
+
+| מסלול | אדום | כחול |
+|---|---|---|
+| `TWO_TIP_AND_PARK` | Red - Two Tip | Blue - Two Tip |
+| `ONE_TIP_AND_PARK` | Red - One Tip | Blue - One Tip |
+| `WAIT_FOR_PARTNER` | Red - Wait For Partner | Blue - Wait For Partner |
+| `FORWARD` | Red - Forward | Blue - Forward |
 
 | מסלול | מקור בקוד הקודם | התחלה | תקציר |
 |---|---|---|---|
@@ -362,7 +372,7 @@ teamcode/
 1. להתחבר ל-Wi-Fi של ה-Control Hub (או בכבל USB).
 2. לוודא שה-Hub מופיע ברשימת המכשירים למעלה ב-Android Studio.
 3. ללחוץ על ▶ **Run 'TeamCode'**.
-4. ב-Driver Station: לבחור OpMode מהקבוצה **MishMash** – `Main TeleOp` או `Main Auto`.
+4. ב-Driver Station: אוטונומי – לבחור תוכנית מהקבוצה **Red** או **Blue**; TeleOp – `Main TeleOp` מהקבוצה **MishMash**.
 
 ### לפני הנסיעה הראשונה – כיול Road Runner
 
@@ -414,6 +424,7 @@ teamcode/
 | 2026-12-21 | האיסוף רץ בזמן הירי; כלל חדש: מהקוד הקודם לוקחים רק ערכים, לא לוגיקה | `Robot.java`, `MainTeleOp.java`, `Shooter.java`, `README.md`, `CLAUDE.md` |
 | 2026-12-21 | העברת 4 המסלולים האוטונומיים וכפתורי הנהגים מהקוד הקודם (רק נקודות, זמנים ומיפוי – לוגיקה חדשה) | `MainAuto.java`, `MainTeleOp.java`, `Robot.java`, `RobotConstants.java`, `subsystems/*`, `util/IfAction.java`, `util/WaitUntilAction.java`, `README.md` |
 | 2026-12-21 | נעילה על ה-HIVE ב-TeleOp (gamepad1 X) ובחירת ברית ב-INIT של ה-TeleOp | `HiveLock.java`, `Vision.java`, `MainTeleOp.java`, `Robot.java`, `RobotConstants.java`, `README.md` |
+| 2026-12-21 | האוטונומיים הופרדו לתוכניות לפי ברית ומסלול, בלי שימוש בשלט אחרי INIT; הברית נשמרת ל-TeleOp מיד אחרי ▶ | `MainAuto.java`, `RedAutos.java`, `BlueAutos.java`, `README.md` |
 
 ---
 
