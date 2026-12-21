@@ -92,6 +92,7 @@ public class Vision {
      * TODO: לבדוק על המגרש! ההנחה כאן: ה-CELL שהמצלמה רואה הוא ה-CELL שפונה למעלה
      *       (כי כשה-CELL למעלה, התחתית שלו עם התגים גלויה למצלמה שמסתכלת כלפי מעלה).
      *       אם במציאות זה הפוך – להחליף בין AUDIENCE_UP ל-FAR_UP.
+     *       שימו לב: לפי הכיול של הקבוצה המצלמה פונה לאחור (CAMERA_YAW_DEGREES = 180).
      */
     public HiveTilt detectHiveTilt(Alliance alliance) {
         Cell audienceCell = (alliance == Alliance.RED) ? Cell.RED_AUDIENCE : Cell.BLUE_AUDIENCE;

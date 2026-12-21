@@ -22,59 +22,65 @@ public class RobotConstants {
 
     // =====================================================================
     // שמות רכיבים ב-Robot Configuration
-    // TODO: לשנות לשמות המדויקים שמופיעים ב-Robot Configuration על ה-Control Hub
-    // (שמות ההנעה וה-Pinpoint נמצאים ב-MecanumDrive.java וב-PinpointLocalizer.java)
+    // השמות לקוחים מה-Robot Configuration של הרובוט הנוכחי (הקוד הקודם של הקבוצה).
+    // שמות ההנעה (fl, fr, bl, br) וה-Pinpoint (pinpoint) נמצאים ב-MecanumDrive.java
+    // וב-PinpointLocalizer.java.
+    // מנגנון חדש שעוד לא מחובר לרובוט – להוסיף כאן את השם שלו בהערה עד שיחובר.
     // =====================================================================
     public static final String INTAKE_MOTOR = "intake";
     public static final String TRANSFER_MOTOR = "transfer";
-    public static final String SHOOTER_LEFT_MOTOR = "shooterLeft";
-    public static final String SHOOTER_RIGHT_MOTOR = "shooterRight";
-    public static final String FLOWER_SERVO = "flower";
+    public static final String SHOOTER_LEFT_MOTOR = "ShooterL";  // המנוע עם כבל האנקודר
+    public static final String SHOOTER_RIGHT_MOTOR = "ShooterR";
+    public static final String FLOWER_SERVO = "servoflower";
     public static final String STOPPER_SERVO = "stopper";
     public static final String LIMELIGHT = "limelight";
 
     // =====================================================================
     // איסוף (Intake) – עוצמה בין -1.0 ל-1.0
     // =====================================================================
-    public static double INTAKE_POWER = 1.0;          // TODO: לכוונן
-    public static double INTAKE_REVERSE_POWER = -0.6; // TODO: לכוונן – להוצאת כדור תקוע
+    public static double INTAKE_POWER = 1.0;          // מהקוד של הקבוצה
+    public static double INTAKE_REVERSE_POWER = -0.6; // מהקוד של הקבוצה – להוצאת כדור תקוע
 
     // =====================================================================
     // הובלה (Transfer) – עוצמה בין -1.0 ל-1.0
     // =====================================================================
-    public static double TRANSFER_FEED_POWER = 1.0;     // TODO: לכוונן – מעביר כדורים לירי
-    public static double TRANSFER_REVERSE_POWER = -0.5; // TODO: לכוונן
+    public static double TRANSFER_FEED_POWER = 1.0;     // מהקוד של הקבוצה – מעביר כדורים לירי
+    public static double TRANSFER_REVERSE_POWER = -1.0; // מהקוד של הקבוצה
 
     // =====================================================================
     // ירי (Shooter) – flywheel עם בקרת מהירות
+    // מהירות נמדדת ב-ticks לשנייה (כמה "טיקים" האנקודר סופר בשנייה), כמו בקוד של הקבוצה.
+    // רק ל-ShooterL יש כבל אנקודר – המהירות נמדדת ממנו, ושני המנועים מקבלים אותו כוח.
     // =====================================================================
-    /** כמה "טיקים" האנקודר סופר בסיבוב אחד של המנוע. 28 = מנוע goBILDA/REV בלי תיבת הילוכים. */
-    public static double SHOOTER_TICKS_PER_REV = 28; // TODO: לבדוק לפי סוג המנוע
-    /** מהירות היעד בסיבובים לדקה (RPM). */
-    public static double SHOOTER_TARGET_RPM = 3500;  // TODO: לכוונן לפי מרחק הירי
-    /** כמה RPM מותר לסטות מהיעד ועדיין להיחשב "מוכן לירי". */
-    public static double SHOOTER_RPM_TOLERANCE = 100; // TODO: לכוונן
+    /** מהירות היעד ב-ticks לשנייה. */
+    public static double SHOOTER_TARGET_VELOCITY = 1680; // מהקוד של הקבוצה (TeleOp)
+    /** כמה ticks לשנייה מותר לסטות מהיעד ועדיין להיחשב "מוכן לירי". */
+    public static double SHOOTER_VELOCITY_TOLERANCE = 50; // מהקוד של הקבוצה
     /** אחרי כמה שניות מוותרים על ההמתנה למהירות (כדי שהאוטונומי לא ייתקע). */
-    public static double SHOOTER_SPINUP_TIMEOUT_SEC = 2.0;
+    public static double SHOOTER_SPINUP_TIMEOUT_SEC = 4.0;
 
-    // מקדמי PIDF לבקרת המהירות (רצים על ה-Hub עצמו)
-    // TODO: לכייל עם FTC Dashboard – קודם F, אחר כך P
-    public static double SHOOTER_P = 10;
+    // מקדמי PIDF – מהקוד של הקבוצה. החישוב נעשה בקוד שלנו (Shooter.update).
+    public static double SHOOTER_P = 0.065;
     public static double SHOOTER_I = 0;
     public static double SHOOTER_D = 0;
-    public static double SHOOTER_F = 14;
+    public static double SHOOTER_F = 0.0007570;
+    /** כוח מינימלי שמתגבר על חיכוך. */
+    public static double SHOOTER_S = 0.0;
+    /** מתח הסוללה שאליו כוילו המקדמים. בסוללה חזקה יותר – הכוח מוקטן בהתאם, ולהפך. */
+    public static double SHOOTER_IDEAL_VOLTAGE = 11.5;
 
     // =====================================================================
     // Flower – סרבו עם רמפה. מיקום סרבו: מספר בין 0.0 ל-1.0
     // =====================================================================
-    public static double FLOWER_UP_POSITION = 0.2;   // TODO: לכוונן – רמפה למעלה (נסיעה)
-    public static double FLOWER_DOWN_POSITION = 0.8; // TODO: לכוונן – רמפה למטה (איסוף מה-FLOWER)
+    public static double FLOWER_UP_POSITION = 0.8;    // מהקוד של הקבוצה – רמפה למעלה (נסיעה)
+    public static double FLOWER_DOWN_POSITION = 0.34; // מהקוד של הקבוצה – רמפה למטה (איסוף מה-FLOWER)
 
     // =====================================================================
     // מעצור כדורים – סרבו. מיקום: מספר בין 0.0 ל-1.0
     // =====================================================================
-    public static double STOPPER_CLOSED_POSITION = 0.3; // TODO: לכוונן – חוסם את המעבר לירי
-    public static double STOPPER_OPEN_POSITION = 0.7;   // TODO: לכוונן – פתוח לירי
+    // בקוד של הקבוצה: "up" = סגור, "down" = פתוח לירי
+    public static double STOPPER_CLOSED_POSITION = 0.55; // מהקוד של הקבוצה – חוסם את המעבר לירי
+    public static double STOPPER_OPEN_POSITION = 0.4;    // מהקוד של הקבוצה – פתוח לירי
 
     // =====================================================================
     // רצף ירי
@@ -88,7 +94,28 @@ public class RobotConstants {
     // Limelight
     // =====================================================================
     /** מספר ה-pipeline ב-Limelight שמוגדר לזיהוי AprilTags (36h11). */
-    public static int LIMELIGHT_APRILTAG_PIPELINE = 0; // TODO: לבדוק בממשק של ה-Limelight
+    public static int LIMELIGHT_APRILTAG_PIPELINE = 0; // מהקוד של הקבוצה
+
+    // כיול ההתקנה של המצלמה – מהקוד של הקבוצה (LimelightTuning)
+    /** זווית ההטיה של המצלמה כלפי מעלה, במעלות. */
+    public static double CAMERA_PITCH_DEGREES = 30.0;
+    /** גובה העדשה מהרצפה, במטרים. */
+    public static double CAMERA_LENS_HEIGHT_METERS = 0.31;
+    /** גובה ה-AprilTags של ה-CELL מהרצפה, במטרים. */
+    public static double HIVE_TAG_HEIGHT_METERS = 1.2722;
+    /** מיקום המצלמה ביחס למרכז הרובוט, במטרים (שלילי = אחורה / שמאלה). */
+    public static final double CAMERA_FORWARD_METERS = -0.15;
+    public static final double CAMERA_RIGHT_METERS = -0.05;
+    /** לאן המצלמה מסתכלת, במעלות. 180 = המצלמה פונה לאחור! */
+    public static final double CAMERA_YAW_DEGREES = 180.0;
+    public static final double CAMERA_ROLL_DEGREES = 0.0;
+
+    // מיקומי ה-CELLS על המגרש, במטרים – מהקוד של הקבוצה. לשימוש עתידי בכיוון אוטומטי.
+    // (x, y) במערכת הצירים של ה-Limelight, (0,0) = מרכז המגרש
+    // public static double RED_AUDIENCE_CELL_X = 0.4154,  RED_AUDIENCE_CELL_Y = -0.3237;
+    // public static double RED_FAR_CELL_X = -0.4154,      RED_FAR_CELL_Y = -0.3237;
+    // public static double BLUE_AUDIENCE_CELL_X = 0.4154, BLUE_AUDIENCE_CELL_Y = 0.3241;
+    // public static double BLUE_FAR_CELL_X = -0.4154,     BLUE_FAR_CELL_Y = 0.3241;
 
     // =====================================================================
     // TeleOp – נהיגה

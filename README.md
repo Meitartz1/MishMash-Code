@@ -58,13 +58,14 @@
 
 ## 3. מצב נוכחי
 
-**שלב: שלד קוד מוכן.** יש בפרויקט FTC SDK 12.0, Road Runner, וכל המחלקות שלנו עם קוד לדוגמה.
-הקוד עובר קומפילציה, אבל **עדיין לא נבדק על הרובוט**.
+**שלב: שלד קוד עם הערכים של הרובוט הנוכחי.** השמות ב-config, כיול Road Runner, Pinpoint ו-Limelight,
+כיווני המנועים, מיקומי הסרבואים וערכי השוטר הועתקו מהקוד הקודם של הקבוצה
+(`MishMash-12016/Biobuzz-2027Base`). הקוד עובר קומפילציה, אבל **עדיין לא נבדק על הרובוט**.
 
 **הצעד הבא:**
-1. להתאים שמות ב-config: לחפש `TODO` בקוד ולעדכן שמות, כיוונים ומספרים (סעיף 8).
-2. לכייל את Road Runner עם ה-Pinpoint (OpModes בתיקייה `tuning`).
-3. לבדוק כל מנגנון בנפרד ב-TeleOp ולכוונן ערכים ב-FTC Dashboard.
+1. להוריד את הקוד לרובוט ולבדוק כל מנגנון בנפרד ב-TeleOp, בזהירות.
+2. לבדוק שהמיקום מה-Pinpoint נכון (`tuning` → `LocalizationTest`).
+3. לכוונן ערכים ב-FTC Dashboard לפי הצורך.
 
 ### שאלות פתוחות
 
@@ -100,7 +101,7 @@
 | נהגים | שניים: gamepad1 נהיגה, gamepad2 מנגנונים | כל נהג מתרכז במשימה אחת |
 | אוטונומי | OpMode אחד עם בחירת ברית ומיקום ב-INIT | פחות כפילויות קוד |
 | רצף ירי | Action אחד (`Robot.shootAction`) לאוטונומי ול-TeleOp | אותו קוד בשני המקומות; ב-TeleOp רץ דרך `ActionRunner` בלי לעצור את הנהיגה |
-| שוטר | `DcMotorEx.setVelocity` עם PIDF שרץ על ה-Hub | פשוט ומדויק; אם לא יספיק – נכתוב בקר משלנו |
+| שוטר | בקר PIDF בקוד שלנו + פיצוי מתח, מהירות נמדדת מ-`ShooterL` בלבד | רק ל-`ShooterL` יש כבל אנקודר; אותו חישוב כמו בקוד הקודם של הקבוצה, כדי שהמקדמים המכוילים יעבדו |
 | זיהוי לחיצות | `gamepad.aWasPressed()` וכו' – מובנה ב-SDK | אין צורך במחלקה משלנו |
 | הערות בקוד | עברית | התלמידים חדשים בתכנות |
 | איסוף והובלה | מנוע DC לכל אחד | החלטת חומרה |
@@ -260,8 +261,39 @@ teamcode/
 השמות בטבלה חייבים להיות **זהים** לשמות ב-Robot Configuration על ה-Control Hub.
 השמות כאן הם ברירות המחדל בקוד. אם ב-config יש שם אחר – משנים בקוד (בקובץ שבעמודה האחרונה) ומעדכנים כאן.
 
-| מנגנון | רכיב | סוג ב-config | שם ב-config (בקוד) | פורט | איפה בקוד |
-|---|---|---|---|---|---|
+| מנגנון | רכיב | סוג ב-config | שם ב-config | איפה בקוד |
+|---|---|---|---|---|
+| הנעה | מנוע קדמי שמאלי | DC Motor | `fl` | `MecanumDrive.java` |
+| הנעה | מנוע אחורי שמאלי | DC Motor | `bl` | `MecanumDrive.java` |
+| הנעה | מנוע אחורי ימני | DC Motor | `br` | `MecanumDrive.java` |
+| הנעה | מנוע קדמי ימני | DC Motor | `fr` | `MecanumDrive.java` |
+| הנעה | Pinpoint | goBILDA Pinpoint | `pinpoint` | `PinpointLocalizer.java` |
+| איסוף | מנוע | DC Motor | `intake` | `RobotConstants.java` |
+| הובלה | מנוע | DC Motor | `transfer` | `RobotConstants.java` |
+| ירי | מנוע שמאלי (**עם אנקודר**) | DC Motor | `ShooterL` | `RobotConstants.java` |
+| ירי | מנוע ימני (בלי אנקודר) | DC Motor | `ShooterR` | `RobotConstants.java` |
+| Flower | סרבו | Servo | `servoflower` | `RobotConstants.java` |
+| מעצור | סרבו | Servo | `stopper` | `RobotConstants.java` |
+| מצלמה | Limelight 3A | Limelight3A | `limelight` | `RobotConstants.java` |
+
+מקור השמות: הקוד הקודם של הקבוצה. מנגנון חדש שעוד לא מחובר – רושמים את השם שלו בהערה ב-`RobotConstants.java` עד שיחובר.
+
+### ערכים שהועתקו מהקוד הקודם של הקבוצה
+
+| מה | ערך | איפה בקוד |
+|---|---|---|
+| Road Runner – מודל הנעה | `inPerTick = 0.001933`, `trackWidthTicks = 5843.15` | `MecanumDrive.java` |
+| Road Runner – feedforward | `kS = 1.68`, `kV = 0.0002`, `kA = 0.000038` | `MecanumDrive.java` |
+| Road Runner – בקר מסלול | `axialGain = 10`, `lateralGain = 8`, `headingGain = 14` | `MecanumDrive.java` |
+| כיווני הנעה | `fl` FORWARD, `fr` REVERSE, `bl` REVERSE, `br` FORWARD | `MecanumDrive.java` |
+| Pinpoint | encoder מקביל FORWARD, ניצב REVERSED | `PinpointLocalizer.java` |
+| Limelight | pipeline 0, הטיה 30°, גובה עדשה 0.31 מ', המצלמה פונה **לאחור** (yaw 180°) | `RobotConstants.java` |
+| שוטר | יעד 1680 ticks/s, P=0.065, F=0.000757, מתח אידיאלי 11.5V | `RobotConstants.java` |
+| מעצור | סגור 0.55, פתוח 0.4 | `RobotConstants.java` |
+| Flower | למעלה 0.8, למטה 0.34 | `RobotConstants.java` |
+| איסוף / הובלה | איסוף 1.0 / -0.6 (כיוון REVERSE), הובלה 1.0 / -1.0 | `RobotConstants.java`, `Intake.java` |
+
+---|---|---|---|---|---|
 | הנעה | מנוע קדמי שמאלי | DC Motor | `leftFront` | ⏳ | `MecanumDrive.java` |
 | הנעה | מנוע אחורי שמאלי | DC Motor | `leftBack` | ⏳ | `MecanumDrive.java` |
 | הנעה | מנוע אחורי ימני | DC Motor | `rightBack` | ⏳ | `MecanumDrive.java` |
@@ -339,6 +371,7 @@ teamcode/
 | 2026-12-20 | פתיחת המאגר: README ראשוני וקובץ כללים ל-Claude | `README.md`, `CLAUDE.md` |
 | 2026-12-20 | תיעוד החלטות (Java, Android Studio, Mecanum, Pinpoint, Road Runner, ענף + PR), סיכום חוקי BioBuzz ותיאור המנגנונים | `README.md`, `CLAUDE.md` |
 | 2026-12-21 | שלד הפרויקט: FTC SDK 12.0, Road Runner עם Pinpoint, כל ה-Subsystems, TeleOp Field-Centric ואוטונומי לדוגמה | `TeamCode/**`, `README.md` |
+| 2026-12-21 | העתקת שמות config, כיולי Road Runner / Pinpoint / Limelight וערכי המנגנונים מהקוד הקודם של הקבוצה; השוטר עבר לבקר PIDF בקוד עם אנקודר אחד | `MecanumDrive.java`, `PinpointLocalizer.java`, `RobotConstants.java`, `Shooter.java`, `Robot.java`, `MainAuto.java`, `README.md` |
 
 ---
 

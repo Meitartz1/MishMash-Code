@@ -1,5 +1,8 @@
 package org.firstinspires.ftc.teamcode;
 
+import androidx.annotation.NonNull;
+
+import com.acmerobotics.dashboard.telemetry.TelemetryPacket;
 import com.acmerobotics.roadrunner.Action;
 import com.acmerobotics.roadrunner.Pose2d;
 import com.acmerobotics.roadrunner.SequentialAction;
@@ -61,7 +64,24 @@ public class Robot {
     /** לקרוא בכל סיבוב של הלולאה ב-TeleOp. */
     public void update() {
         drive.updatePoseEstimate(); // מעדכן את המיקום מה-Pinpoint
-        shooter.update();
+        shooter.update();           // בקר המהירות של השוטר
+    }
+
+    /**
+     * עוטף Action של האוטונומי כך שבכל צעד שלו גם בקר השוטר מתעדכן.
+     * בלי זה השוטר לא היה שומר על מהירות בזמן נסיעה באוטונומי.
+     * (את המיקום לא צריך לעדכן כאן – Road Runner מעדכן אותו בעצמו בזמן נסיעה.)
+     *
+     * דוגמה: Actions.runBlocking(robot.withUpdates(autoSequence));
+     */
+    public Action withUpdates(Action action) {
+        return new Action() {
+            @Override
+            public boolean run(@NonNull TelemetryPacket packet) {
+                shooter.update();
+                return action.run(packet);
+            }
+        };
     }
 
     /** עוצר את כל המנגנונים (חוק G404 – הרובוט עוצר בסוף המשחק). */

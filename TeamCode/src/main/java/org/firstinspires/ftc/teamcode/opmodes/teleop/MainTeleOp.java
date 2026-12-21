@@ -156,8 +156,8 @@ public class MainTeleOp extends LinearOpMode {
                 pose.position.x, pose.position.y, Math.toDegrees(pose.heading.toDouble()));
         telemetry.addData("איסוף", robot.intake.getState());
         telemetry.addData("הובלה", robot.transfer.getState());
-        telemetry.addData("שוטר RPM", "%.0f / %.0f",
-                robot.shooter.getCurrentRpm(), robot.shooter.getTargetRpm());
+        telemetry.addData("שוטר (ticks/s)", "%.0f / %.0f",
+                robot.shooter.getCurrentVelocity(), robot.shooter.getTargetVelocity());
         telemetry.addData("שוטר מוכן", robot.shooter.isReady());
         telemetry.addData("מעצור", robot.stopper.isOpen() ? "פתוח" : "סגור");
         telemetry.addData("FLOWER רמפה", robot.flower.isDown() ? "למטה" : "למעלה");
