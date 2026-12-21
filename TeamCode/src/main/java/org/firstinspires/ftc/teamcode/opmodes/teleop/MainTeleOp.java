@@ -28,7 +28,7 @@ import org.firstinspires.ftc.teamcode.util.PoseStorage;
  *   כתף שמאלית (LB) – לחיצה ממושכת: הוצאת כדורים (איסוף + הובלה אחורה)
  *   A               – רצף ירי מלא
  *   Y               – סיבוב השוטר מראש (כדי שהירי יהיה מהיר יותר)
- *   B               – עצירת השוטר וביטול רצף הירי
+ *   B               – ביטול רצף הירי: עוצר שוטר, הובלה ואיסוף וסוגר את המעצור
  *   X               – רמפת FLOWER: למטה / למעלה
  *
  * TODO: לשנות את הכפתורים לפי מה שהנהגים מעדיפים.
@@ -139,6 +139,7 @@ public class MainTeleOp extends LinearOpMode {
             actions.clear();
             robot.shooter.stop();
             robot.transfer.off();
+            robot.intake.off();
             robot.stopper.close();
         }
 

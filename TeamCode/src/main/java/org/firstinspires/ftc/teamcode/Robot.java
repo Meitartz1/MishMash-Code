@@ -4,6 +4,7 @@ import androidx.annotation.NonNull;
 
 import com.acmerobotics.dashboard.telemetry.TelemetryPacket;
 import com.acmerobotics.roadrunner.Action;
+import com.acmerobotics.roadrunner.InstantAction;
 import com.acmerobotics.roadrunner.Pose2d;
 import com.acmerobotics.roadrunner.SequentialAction;
 import com.acmerobotics.roadrunner.SleepAction;
@@ -100,8 +101,9 @@ public class Robot {
      *
      *   1. מסובבים את השוטר ומחכים שיגיע למהירות.
      *   2. פותחים את המעצור.
-     *   3. ההובלה דוחפת את הכדורים לשוטר.
-     *   4. עוצרים את ההובלה וסוגרים את המעצור.
+     *   3. ההובלה והאיסוף דוחפים יחד את הכדורים לשוטר.
+     *      (האיסוף עוזר לדחוף את הכדורים האחרונים אל ההובלה.)
+     *   4. עוצרים את ההובלה, מחזירים את האיסוף למצב שהיה לפני הירי, וסוגרים את המעצור.
      *
      * SequentialAction = מריץ את הפעולות אחת אחרי השנייה, לפי הסדר.
      * השוטר נשאר מסתובב בסוף, כדי שהירי הבא יהיה מהיר. לעצור עם shooter.stop().
@@ -112,10 +114,20 @@ public class Robot {
                 shooter.waitUntilReadyAction(),
                 stopper.openAction(),
                 new SleepAction(RobotConstants.STOPPER_MOVE_TIME_SEC),
+                // זוכרים אם האיסוף היה דולק לפני הירי, ואז מדליקים אותו
+                new InstantAction(() -> {
+                    intakeStateBeforeShot = intake.getState();
+                    intake.on();
+                }),
                 transfer.feedAction(),
                 new SleepAction(RobotConstants.SHOOT_FEED_TIME_SEC),
                 transfer.offAction(),
+                // מחזירים את האיסוף למצב שהיה לפני הירי (דולק / כבוי)
+                new InstantAction(() -> intake.setState(intakeStateBeforeShot)),
                 stopper.closeAction()
         );
     }
+
+    /** מצב האיסוף לפני רצף הירי – כדי להחזיר אותו בסוף. */
+    private Intake.State intakeStateBeforeShot = Intake.State.OFF;
 }
