@@ -75,6 +75,7 @@
 - [ ] Flower: האם לסרבו יש רק שני מצבים (למעלה/למטה)? (הקוד מניח שכן)
 - [ ] אוטונומי: לבדוק על המגרש את ההחלטה לפי המצלמה (`MainAuto` – `IfAction` ו-`WaitUntilAction`)
 - [ ] אוטונומי: מסלול `BlueOneTipAndPark` מהקוד הקודם סומן "not updated" ולא הועבר – `ONE_TIP_AND_PARK` מבוסס על הגרסה האדומה, לשתי הבריתות
+- [ ] TeleOp: דווח מהרובוט שהנעילה חוזרת לבד אחרי הזזת סטיק – הסיבה עוד לא נמצאה. לבדוק עם שורות ה-telemetry "נעילה: לחיצות / ביטולים" ו-"X לחוץ"
 - [ ] TeleOp: נעילה על ה-HIVE (gamepad1 X) – לבדוק על הרובוט שהסיבוב הוא לכיוון הנכון, ולכוונן את ערכי `AIM_*`
 
 ---
@@ -246,7 +247,7 @@ teamcode/
 | gamepad1 | LB (החזקה) | הוצאה: איסוף + הובלה החוצה |
 | gamepad1 | RT | הפעלת השוטר (1680 ticks/s) |
 | gamepad1 | LT | עצירת השוטר |
-| gamepad1 | X | נעילה על ה-HIVE (רטט = לא רואים CELL שלנו). ביטול: הזזת הסטיק הימני |
+| gamepad1 | X | נעילה על ה-HIVE (רטט = לא רואים CELL שלנו). ביטול: הזזת הסטיק הימני לכל כיוון. נעילה מחדש רק בלחיצה נוספת |
 | gamepad2 | LB (החזקה) | מעצור פתוח; כשעוזבים – נסגר |
 | gamepad2 | A | רמפת FLOWER למטה |
 | gamepad2 | B | רמפת FLOWER למעלה |
@@ -425,6 +426,7 @@ teamcode/
 | 2026-12-21 | העברת 4 המסלולים האוטונומיים וכפתורי הנהגים מהקוד הקודם (רק נקודות, זמנים ומיפוי – לוגיקה חדשה) | `MainAuto.java`, `MainTeleOp.java`, `Robot.java`, `RobotConstants.java`, `subsystems/*`, `util/IfAction.java`, `util/WaitUntilAction.java`, `README.md` |
 | 2026-12-21 | נעילה על ה-HIVE ב-TeleOp (gamepad1 X) ובחירת ברית ב-INIT של ה-TeleOp | `HiveLock.java`, `Vision.java`, `MainTeleOp.java`, `Robot.java`, `RobotConstants.java`, `README.md` |
 | 2026-12-21 | האוטונומיים הופרדו לתוכניות לפי ברית ומסלול, בלי שימוש בשלט אחרי INIT; הברית נשמרת ל-TeleOp מיד אחרי ▶ | `MainAuto.java`, `RedAutos.java`, `BlueAutos.java`, `README.md` |
+| 2026-12-22 | נעילה על ה-HIVE: ביטול בכל תזוזה של הסטיק הימני, התעלמות מלחיצה שנשארה מה-INIT, ו-telemetry לבדיקה (גרסת קוד, לחיצות, ביטולים) | `MainTeleOp.java`, `README.md` |
 
 ---
 

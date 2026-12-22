@@ -32,7 +32,7 @@ import org.firstinspires.ftc.teamcode.util.PoseStorage;
  *   הדק שמאלי (LT)    – עצירת השוטר
  *   X                 – נעילה על ה-HIVE: הרובוט מסתובב ל-CELL של הברית שלנו ונשאר מכוון אליו,
  *                       גם תוך כדי נסיעה עם הסטיק השמאלי. רטט = המצלמה לא רואה CELL שלנו.
- *                       ביטול: הזזת הסטיק הימני
+ *                       ביטול: הזזת הסטיק הימני לכל כיוון. נעילה מחדש: רק בלחיצה נוספת
  *
  * gamepad2 – מפעיל:
  *   כתף שמאלית (LB)   – לחיצה ממושכת: מעצור פתוח (ירי). כשעוזבים – המעצור נסגר
@@ -53,6 +53,9 @@ public class MainTeleOp extends LinearOpMode {
      */
     public static double DRIVER_FORWARD_HEADING = Math.toRadians(90);
 
+    /** מוצג ב-telemetry, כדי לוודא שהקוד שעל הרובוט הוא הקוד העדכני. לשנות בכל עדכון. */
+    private static final String CODE_VERSION = "2026-12-22 / 1";
+
     private Robot robot;
     private HiveLock hiveLock;
     private final ActionRunner actions = new ActionRunner();
@@ -60,6 +63,10 @@ public class MainTeleOp extends LinearOpMode {
 
     /** הכיוון ש"קדימה" של הנהג מצביע אליו, ביחס למגרש. משתנה כשלוחצים options. */
     private double driverForwardHeading = DRIVER_FORWARD_HEADING;
+
+    // לבדיקת הנעילה: כמה פעמים נלחץ X (ריבוע ב-PS4), וכמה פעמים הסטיק הימני ביטל נעילה
+    private int lockPresses = 0;
+    private int lockCancels = 0;
 
     @Override
     public void runOpMode() {
@@ -73,6 +80,7 @@ public class MainTeleOp extends LinearOpMode {
         while (opModeInInit()) {
             if (gamepad1.xWasPressed()) PoseStorage.alliance = Alliance.BLUE;
             if (gamepad1.bWasPressed()) PoseStorage.alliance = Alliance.RED;
+            telemetry.addData("גרסת קוד", CODE_VERSION);
             telemetry.addData("מצב", "מוכן – לחצו ▶");
             telemetry.addData("ברית (X=כחול, B=אדום)", PoseStorage.alliance);
             telemetry.update();
@@ -82,6 +90,7 @@ public class MainTeleOp extends LinearOpMode {
 
         // ================= START =================
         robot.start();
+        gamepad1.xWasPressed(); // "בולע" לחיצה שנשארה מה-INIT (בחירת ברית), כדי שלא תפעיל נעילה
         matchTimer.start();
 
         // ================= LOOP =================
@@ -119,12 +128,19 @@ public class MainTeleOp extends LinearOpMode {
         Vector2d driverInput = new Vector2d(forward, left);
         Vector2d robotInput = Rotation2d.exp(driverForwardHeading - robotHeading).times(driverInput);
 
-        // נעילה על ה-HIVE: X נועל, הסטיק הימני מבטל. הסטיק השמאלי ממשיך להסיע כרגיל.
-        if (gamepad1.xWasPressed() && !hiveLock.lock(PoseStorage.alliance, heading)) {
-            gamepad1.rumble(200); // המצלמה לא רואה CELL שלנו – אין על מה להינעל
+        // נעילה על ה-HIVE: רק לחיצה חדשה על X (ריבוע ב-PS4) נועלת.
+        // הסטיק השמאלי ממשיך להסיע כרגיל ולא מבטל.
+        if (gamepad1.xWasPressed()) {
+            lockPresses++;
+            if (!hiveLock.lock(PoseStorage.alliance, heading)) {
+                gamepad1.rumble(200); // המצלמה לא רואה CELL שלנו – אין על מה להינעל
+            }
         }
-        if (turn != 0) {
+        // כל תזוזה של הסטיק הימני, לכל כיוון, מבטלת לגמרי – עד הלחיצה הבאה על X
+        boolean rightStickMoved = turn != 0 || applyDeadband(gamepad1.right_stick_y) != 0;
+        if (rightStickMoved && hiveLock.isLocked()) {
             hiveLock.unlock();
+            lockCancels++;
         }
         if (hiveLock.isLocked()) {
             turn = hiveLock.calculateTurn(heading, robot.getHeadingVelocity());
@@ -188,6 +204,7 @@ public class MainTeleOp extends LinearOpMode {
 
     private void showTelemetry() {
         Pose2d pose = robot.drive.localizer.getPose();
+        telemetry.addData("גרסת קוד", CODE_VERSION);
         telemetry.addData("זמן שנותר", "%.0f", matchTimer.secondsLeft());
         telemetry.addData("FLOWER פתוח (דקה אחרונה)", matchTimer.isFlowerUnlocked());
         telemetry.addData("מיקום", "x=%.1f  y=%.1f  זווית=%.0f°",
@@ -196,6 +213,9 @@ public class MainTeleOp extends LinearOpMode {
         telemetry.addData("נעילה על HIVE", hiveLock.isLocked()
                 ? hiveLock.getCell() + (hiveLock.isOnTarget() ? " – מכוון" : " – מסתובב / לא רואה")
                 : "כבויה");
+        telemetry.addData("נעילה: לחיצות / ביטולים", "%d / %d", lockPresses, lockCancels);
+        telemetry.addData("X לחוץ | סטיק ימני", "%b | x=%.2f y=%.2f",
+                gamepad1.x, gamepad1.right_stick_x, gamepad1.right_stick_y);
         telemetry.addData("איסוף", robot.intake.getState());
         telemetry.addData("הובלה", robot.transfer.getState());
         telemetry.addData("שוטר (ticks/s)", "%.0f / %.0f",
