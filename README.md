@@ -86,8 +86,7 @@
 - [ ] Flower: האם לסרבו יש רק שני מצבים (למעלה/למטה)? (הקוד מניח שכן)
 - [ ] אוטונומי: לבדוק על המגרש את ההחלטה לפי המצלמה (`MainAuto` – `IfAction` ו-`WaitUntilAction`)
 - [ ] אוטונומי: מסלול `BlueOneTipAndPark` מהקוד הקודם סומן "not updated" ולא הועבר – `ONE_TIP_AND_PARK` מבוסס על הגרסה האדומה, לשתי הבריתות
-- [ ] TeleOp: דווח מהרובוט שהנעילה חוזרת לבד אחרי הזזת סטיק – הסיבה עוד לא נמצאה. לבדוק עם שורות ה-telemetry "נעילה: לחיצות / ביטולים" ו-"X לחוץ"
-- [ ] TeleOp: נעילה על ה-HIVE (gamepad1 X) – לבדוק על הרובוט שהסיבוב הוא לכיוון הנכון, ולכוונן את ערכי `AIM_*`
+- [ ] TeleOp: הנעילה על ה-HIVE עובדת על הרובוט, אבל הוא מעט רועד – לכוונן את `AIM_S`, `AIM_D` ב-`HiveLockConstants`
 
 ---
 
@@ -466,6 +465,7 @@ teamcode/
 | 2026-12-22 | כלל חדש: Claude לא משנה ספריות חיצוניות (Road Runner, FTC SDK, Gradle), רק את המחלקות שלנו | `README.md`, `CLAUDE.md` |
 | 2026-12-22 | מחלקת כיול (`Constants`) לכל מערכת; `RobotConstants` נשאר רק לקבועים משותפים. הערכים לא השתנו | `subsystems/*Constants.java`, `HiveLockConstants.java`, `RobotConstants.java`, כל המחלקות שמשתמשות בקבועים, `README.md`, `CLAUDE.md` |
 | 2026-12-22 | ההנעה הפכה ל-Subsystem (`Drivetrain`); הנסיעה Field-Centric עברה אליו מה-TeleOp; `stopAll` עוצר גם את הגלגלים | `Drivetrain.java`, `DrivetrainConstants.java`, `Robot.java`, `RobotConstants.java`, `MainTeleOp.java`, `MainAuto.java`, `README.md` |
+| 2026-12-22 | נעילה על ה-HIVE: `AIM_TOLERANCE_DEGREES` 1.5→2.0 ו-`AIM_MAX_POWER` 0.6→0.8 מהקוד הקודם, להקטנת הרעידה. `TURN_KD` ו-`MIN_TURN_POWER` לא הועתקו כי הם מגבירים רעידה | `HiveLockConstants.java`, `MainTeleOp.java`, `README.md` |
 
 ---
 
