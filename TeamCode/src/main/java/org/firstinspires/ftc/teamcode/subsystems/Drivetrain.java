@@ -22,9 +22,8 @@ public class Drivetrain {
 
     private final MecanumDrive roadRunner;
 
-    /** הכיוון ש"קדימה" של הנהג מצביע אליו, ביחס למגרש. קבוע, אחרי שיודעים את הזווית של הרובוט. */
-    private final Rotation2d driverForward =
-            Rotation2d.exp(Math.toRadians(DrivetrainConstants.DRIVER_FORWARD_DEGREES));
+    /** הכיוון ש"קדימה" של הנהג מצביע אליו, ביחס למגרש. משתנה ב-resetDriverForward. */
+    private Rotation2d driverForward = defaultDriverForward();
 
     /** מהירות הסיבוב של הרובוט, ברדיאנים לשנייה. מתעדכנת ב-update(). */
     private double headingVelocity = 0;
@@ -61,6 +60,14 @@ public class Drivetrain {
     }
 
     /**
+     * איפוס כיוון: מעכשיו "קדימה" של הנהג הוא הכיוון שהרובוט מסתכל אליו.
+     * לא משנה את המיקום ואת הזווית במגרש, ולכן לא משפיע על הנעילה על ה-HIVE.
+     */
+    public void resetDriverForward() {
+        driverForward = getHeading();
+    }
+
+    /**
      * איפוס מיקום. לקרוא רק כשהרובוט צמוד לשני הקירות בפינה של ה-GARDEN שלנו,
      * והאיסוף פונה לצד של ה-LOADING ZONE של הברית השנייה (90°).
      * אחרי זה גם המיקום, גם הזווית וגם "קדימה" של הנהג נכונים.
@@ -72,6 +79,12 @@ public class Drivetrain {
         double x = DrivetrainConstants.FIELD_HALF_INCHES - DrivetrainConstants.ROBOT_WIDTH_INCHES / 2;
         double y = -(DrivetrainConstants.FIELD_HALF_INCHES - DrivetrainConstants.ROBOT_LENGTH_INCHES / 2);
         setPose(new Pose2d(x, y, Math.toRadians(DrivetrainConstants.CORNER_HEADING_DEGREES)));
+        driverForward = defaultDriverForward(); // מבטל איפוס כיוון קודם, כי הוא חושב לפי הזווית הישנה
+    }
+
+    /** "קדימה" הרגיל, כשהזווית של הרובוט במגרש נכונה. */
+    private static Rotation2d defaultDriverForward() {
+        return Rotation2d.exp(Math.toRadians(DrivetrainConstants.DRIVER_FORWARD_DEGREES));
     }
 
     /** עוצר את ארבעת הגלגלים. */

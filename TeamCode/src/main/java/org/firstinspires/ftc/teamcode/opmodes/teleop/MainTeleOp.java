@@ -23,7 +23,8 @@ import org.firstinspires.ftc.teamcode.util.PoseStorage;
  * gamepad1 – נהג:
  *   סטיק שמאלי        – נסיעה Field-Centric (קדימה = הרחק מהנהג, לא משנה לאן הרובוט מסתכל)
  *   סטיק ימני (X)     – סיבוב
- *   options           – איפוס מיקום: להצמיד את הרובוט לפינה של ה-GARDEN שלנו, כשהאיסוף פונה
+ *   options           – איפוס כיוון בלבד, מכל מקום: לסובב את הרובוט כך שיסתכל הרחק מהנהג, ואז ללחוץ
+ *   share             – איפוס כללי (מיקום וכיוון): להצמיד את הרובוט לפינה של ה-GARDEN שלנו, כשהאיסוף פונה
  *                       לצד של ה-LOADING ZONE של הברית השנייה, ואז ללחוץ. לא ללחוץ במקום אחר!
  *   כתף ימנית (RB)    – לחיצה ממושכת: איסוף (איסוף + הובלה פנימה)
  *   כתף שמאלית (LB)   – לחיצה ממושכת: הוצאה (איסוף + הובלה החוצה)
@@ -47,7 +48,7 @@ import org.firstinspires.ftc.teamcode.util.PoseStorage;
 public class MainTeleOp extends LinearOpMode {
 
     /** מוצג ב-telemetry, כדי לוודא שהקוד שעל הרובוט הוא הקוד העדכני. לשנות בכל עדכון. */
-    private static final String CODE_VERSION = "2026-12-22 / 5";
+    private static final String CODE_VERSION = "2026-12-22 / 6";
 
     private Robot robot;
     private HiveLock hiveLock;
@@ -76,7 +77,7 @@ public class MainTeleOp extends LinearOpMode {
             telemetry.addData("גרסת קוד", CODE_VERSION);
             telemetry.addData("מצב", "מוכן – לחצו ▶");
             telemetry.addData("ברית (X=כחול, B=אדום)", PoseStorage.alliance);
-            telemetry.addData("מיקום מהאוטונומי", PoseStorage.poseKnown ? "יש" : "אין – לאפס בפינה (OPTIONS) אחרי ▶");
+            telemetry.addData("מיקום מהאוטונומי", PoseStorage.poseKnown ? "יש" : "אין – לאפס בפינה (SHARE) אחרי ▶");
             telemetry.update();
         }
 
@@ -107,8 +108,12 @@ public class MainTeleOp extends LinearOpMode {
 
     /** נהיגה Field-Centric עם gamepad1. */
     private void drive() {
-        // איפוס מיקום: הרובוט צמוד לפינה של ה-GARDEN, ולוחצים options
+        // איפוס כיוון: הנהג מסובב את הרובוט כך שיסתכל הרחק ממנו, ולוחץ options
         if (gamepad1.optionsWasPressed()) {
+            robot.drive.resetDriverForward();
+        }
+        // איפוס כללי: הרובוט צמוד לפינה של ה-GARDEN, ולוחצים share
+        if (gamepad1.shareWasPressed()) {
             robot.drive.resetPoseInGardenCorner();
             poseKnown = true;
             hiveLock.unlock(); // הנעילה חושבה לפי המיקום הישן
@@ -206,7 +211,7 @@ public class MainTeleOp extends LinearOpMode {
         telemetry.addData("נעילה על HIVE", hiveLock.isLocked()
                 ? hiveLock.getCell() + (hiveLock.isOnTarget() ? " – מכוון" : " – מסתובב")
                 : "כבויה");
-        telemetry.addData("כיוון לפי", poseKnown ? "אודומטריה + מצלמה" : "מצלמה בלבד – לאפס בפינה (OPTIONS)");
+        telemetry.addData("כיוון לפי", poseKnown ? "אודומטריה + מצלמה" : "מצלמה בלבד – לאפס בפינה (SHARE)");
         telemetry.addData("תיקון המצלמה", "%.1f°", hiveLock.getCorrectionDegrees());
         telemetry.addData("נעילה: לחיצות / ביטולים", "%d / %d", lockPresses, lockCancels);
         telemetry.addData("X לחוץ | סטיק ימני", "%b | x=%.2f y=%.2f",
