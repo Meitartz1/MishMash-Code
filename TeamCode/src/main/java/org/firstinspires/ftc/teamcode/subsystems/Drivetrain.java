@@ -22,8 +22,8 @@ public class Drivetrain {
 
     private final MecanumDrive roadRunner;
 
-    /** הכיוון ש"קדימה" של הנהג מצביע אליו, ביחס למגרש. משתנה ב-resetDriverForward. */
-    private Rotation2d driverForward =
+    /** הכיוון ש"קדימה" של הנהג מצביע אליו, ביחס למגרש. קבוע, אחרי שיודעים את הזווית של הרובוט. */
+    private final Rotation2d driverForward =
             Rotation2d.exp(Math.toRadians(DrivetrainConstants.DRIVER_FORWARD_DEGREES));
 
     /** מהירות הסיבוב של הרובוט, ברדיאנים לשנייה. מתעדכנת ב-update(). */
@@ -60,9 +60,18 @@ public class Drivetrain {
         roadRunner.setDrivePowers(new PoseVelocity2d(robotInput, turn));
     }
 
-    /** איפוס כיוון: מעכשיו "קדימה" של הנהג הוא הכיוון שהרובוט מסתכל אליו. */
-    public void resetDriverForward() {
-        driverForward = getHeading();
+    /**
+     * איפוס מיקום. לקרוא רק כשהרובוט צמוד לשני הקירות בפינה של ה-GARDEN שלנו,
+     * והאיסוף פונה לצד של ה-LOADING ZONE של הברית השנייה (90°).
+     * אחרי זה גם המיקום, גם הזווית וגם "קדימה" של הנהג נכונים.
+     *
+     * הפינה היא ב-(72, -72) לשתי הבריתות, כי מערכת הצירים של הכחול מסובבת (ראו MainAuto).
+     * מרכז הרובוט רחוק מהקירות חצי רוחב בציר x וחצי אורך בציר y, כי הרובוט פונה לאורך y.
+     */
+    public void resetPoseInGardenCorner() {
+        double x = DrivetrainConstants.FIELD_HALF_INCHES - DrivetrainConstants.ROBOT_WIDTH_INCHES / 2;
+        double y = -(DrivetrainConstants.FIELD_HALF_INCHES - DrivetrainConstants.ROBOT_LENGTH_INCHES / 2);
+        setPose(new Pose2d(x, y, Math.toRadians(DrivetrainConstants.CORNER_HEADING_DEGREES)));
     }
 
     /** עוצר את ארבעת הגלגלים. */

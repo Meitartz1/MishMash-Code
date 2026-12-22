@@ -23,8 +23,24 @@ public class HiveLockConstants {
     public static double AIM_S = 0.08;
     /** כוח הסיבוב המרבי בזמן נעילה. */
     public static double AIM_MAX_POWER = 0.8; // מהקוד של הקבוצה
-    /** שגיאה (במעלות) שמתחתיה נחשבים "מכוונים". */
+    /** שגיאה (במעלות) שמתחתיה נחשבים "מכוונים". רק כשעוברים אותה הרובוט מתחיל לתקן שוב. */
     public static double AIM_TOLERANCE_DEGREES = 2.0; // מהקוד של הקבוצה
+    /** כשהשגיאה (במעלות) יורדת מתחת לזה, הרובוט מפסיק לתקן ונח. חייב להיות קטן מ-AIM_TOLERANCE_DEGREES. */
+    public static double AIM_SETTLED_DEGREES = 1.0; // TODO: לכוונן
     /** תיקון קבוע אם הכדורים סוטים הצידה, במעלות. חיובי = לירות יותר שמאלה. */
     public static double AIM_OFFSET_DEGREES = 0.0;
+
+    // ---------- איפה ה-CELLS, באינצ'ים מאמצע המגרש ----------
+    // מהקוד הקודם של הקבוצה (0.4154 ו-0.324 מטר). במערכת הצירים שלנו (ראו MainAuto) ה-CELLS של
+    // הברית שלנו תמיד ב-(16.35, -12.75) וב-(-16.35, -12.75), גם באדום וגם בכחול.
+    public static double CELL_X_INCHES = 16.35;
+    public static double CELL_Y_INCHES = -12.75;
+    /** הרובוט צריך לעבור את אמצע המגרש בכמות הזו כדי שהנעילה תעבור ל-CELL השני. */
+    public static double CELL_SWITCH_INCHES = 4.0;
+
+    // ---------- שילוב המצלמה ----------
+    /** איזה חלק מהטעות כל תמונה מתקנת, בין 0 ל-1. קטן = חלק יותר, גדול = מגיב מהר יותר. */
+    public static double CAMERA_WEIGHT = 0.15; // TODO: לכוונן
+    /** בסיבוב מהיר מזה (מעלות לשנייה) מתעלמים מהמצלמה. */
+    public static double CAMERA_MAX_TURN_SPEED = 60;
 }

@@ -33,10 +33,5 @@ public class VisionConstants {
     /** תמונה ישנה יותר מזה (באלפיות שנייה) לא משמשת לכיוון. */
     public static long LIMELIGHT_MAX_STALENESS_MS = 100;
 
-    // מיקומי ה-CELLS על המגרש, במטרים – מהקוד של הקבוצה. לא בשימוש (HiveLock מכוון לפי המצלמה).
-    // (x, y) במערכת הצירים של ה-Limelight, (0,0) = מרכז המגרש
-    // public static double RED_AUDIENCE_CELL_X = 0.4154,  RED_AUDIENCE_CELL_Y = -0.3237;
-    // public static double RED_FAR_CELL_X = -0.4154,      RED_FAR_CELL_Y = -0.3237;
-    // public static double BLUE_AUDIENCE_CELL_X = 0.4154, BLUE_AUDIENCE_CELL_Y = 0.3241;
-    // public static double BLUE_FAR_CELL_X = -0.4154,     BLUE_FAR_CELL_Y = 0.3241;
+    // מיקומי ה-CELLS על המגרש נמצאים ב-HiveLockConstants.
 }
