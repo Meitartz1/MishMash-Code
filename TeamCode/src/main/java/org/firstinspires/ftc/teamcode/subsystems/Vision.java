@@ -5,7 +5,6 @@ import com.qualcomm.hardware.limelightvision.LLResultTypes;
 import com.qualcomm.hardware.limelightvision.Limelight3A;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
-import org.firstinspires.ftc.teamcode.RobotConstants;
 import org.firstinspires.ftc.teamcode.util.Alliance;
 
 import java.util.ArrayList;
@@ -69,8 +68,8 @@ public class Vision {
     private final Limelight3A limelight;
 
     public Vision(HardwareMap hardwareMap) {
-        limelight = hardwareMap.get(Limelight3A.class, RobotConstants.LIMELIGHT);
-        limelight.pipelineSwitch(RobotConstants.LIMELIGHT_APRILTAG_PIPELINE);
+        limelight = hardwareMap.get(Limelight3A.class, VisionConstants.LIMELIGHT);
+        limelight.pipelineSwitch(VisionConstants.LIMELIGHT_APRILTAG_PIPELINE);
         limelight.start(); // מתחיל לקבל תוצאות מהמצלמה
     }
 
@@ -165,7 +164,7 @@ public class Vision {
     /** true אם התמונה האחרונה חדשה מספיק. false אם המצלמה נתקעה או התנתקה. */
     public boolean hasFreshFrame() {
         LLResult result = limelight.getLatestResult();
-        return result != null && result.getStaleness() <= RobotConstants.LIMELIGHT_MAX_STALENESS_MS;
+        return result != null && result.getStaleness() <= VisionConstants.LIMELIGHT_MAX_STALENESS_MS;
     }
 
     /** חותמת הזמן של התמונה האחרונה. משתנה רק כשמגיעה תמונה חדשה. */

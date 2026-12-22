@@ -5,8 +5,6 @@ import com.acmerobotics.roadrunner.InstantAction;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.Servo;
 
-import org.firstinspires.ftc.teamcode.RobotConstants;
-
 /**
  * איסוף מה-FLOWER – סרבו עם רמפה בקצה.
  *
@@ -23,10 +21,10 @@ public class FlowerCollector {
     private boolean commanded = false;
 
     public FlowerCollector(HardwareMap hardwareMap) {
-        servo = hardwareMap.get(Servo.class, RobotConstants.FLOWER_SERVO);
+        servo = hardwareMap.get(Servo.class, FlowerCollectorConstants.FLOWER_SERVO);
 
-        // TODO: אם הסרבו זז לכיוון ההפוך – לשנות ל-REVERSE
-        servo.setDirection(Servo.Direction.FORWARD);
+        // הכיוון מוגדר ב-FlowerCollectorConstants
+        servo.setDirection(FlowerCollectorConstants.FLOWER_DIRECTION);
 
         // אין setPosition בבנאי – חוק G403.
     }
@@ -36,7 +34,7 @@ public class FlowerCollector {
         if (commanded && down) {
             return; // כבר למטה – לא שולחים שוב (TeleOp קורא לזה כל עוד הכפתור לחוץ)
         }
-        servo.setPosition(RobotConstants.FLOWER_DOWN_POSITION);
+        servo.setPosition(FlowerCollectorConstants.FLOWER_DOWN_POSITION);
         down = true;
         commanded = true;
     }
@@ -46,7 +44,7 @@ public class FlowerCollector {
         if (commanded && !down) {
             return; // כבר למעלה – לא שולחים שוב
         }
-        servo.setPosition(RobotConstants.FLOWER_UP_POSITION);
+        servo.setPosition(FlowerCollectorConstants.FLOWER_UP_POSITION);
         down = false;
         commanded = true;
     }

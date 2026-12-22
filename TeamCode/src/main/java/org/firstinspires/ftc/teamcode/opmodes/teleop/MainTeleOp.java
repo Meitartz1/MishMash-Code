@@ -12,6 +12,7 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
 import org.firstinspires.ftc.teamcode.Robot;
 import org.firstinspires.ftc.teamcode.RobotConstants;
+import org.firstinspires.ftc.teamcode.subsystems.ShooterConstants;
 import org.firstinspires.ftc.teamcode.util.ActionRunner;
 import org.firstinspires.ftc.teamcode.util.Alliance;
 import org.firstinspires.ftc.teamcode.util.HiveLock;
@@ -54,7 +55,7 @@ public class MainTeleOp extends LinearOpMode {
     public static double DRIVER_FORWARD_HEADING = Math.toRadians(90);
 
     /** מוצג ב-telemetry, כדי לוודא שהקוד שעל הרובוט הוא הקוד העדכני. לשנות בכל עדכון. */
-    private static final String CODE_VERSION = "2026-12-22 / 1";
+    private static final String CODE_VERSION = "2026-12-22 / 2";
 
     private Robot robot;
     private HiveLock hiveLock;
@@ -191,7 +192,7 @@ public class MainTeleOp extends LinearOpMode {
         if (gamepad2.dpadLeftWasPressed()) {
             actions.add(new SequentialAction(
                     new InstantAction(() -> robot.shooter.reverse()),
-                    new SleepAction(RobotConstants.SHOOTER_REVERSE_TIME_SEC),
+                    new SleepAction(ShooterConstants.SHOOTER_REVERSE_TIME_SEC),
                     new InstantAction(() -> robot.shooter.stop())
             ));
         }

@@ -11,6 +11,7 @@ import com.acmerobotics.roadrunner.SleepAction;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
 import org.firstinspires.ftc.teamcode.subsystems.BallStopper;
+import org.firstinspires.ftc.teamcode.subsystems.BallStopperConstants;
 import org.firstinspires.ftc.teamcode.subsystems.FlowerCollector;
 import org.firstinspires.ftc.teamcode.subsystems.Intake;
 import org.firstinspires.ftc.teamcode.subsystems.Shooter;
@@ -157,7 +158,7 @@ public class Robot {
                 shooter.ensureSpinningAction(),
                 shooter.waitUntilReadyAction(),
                 stopper.openAction(),
-                new SleepAction(RobotConstants.STOPPER_MOVE_TIME_SEC),
+                new SleepAction(BallStopperConstants.STOPPER_MOVE_TIME_SEC),
                 // זוכרים אם האיסוף היה דולק לפני הירי, ואז מדליקים אותו
                 new InstantAction(() -> {
                     intakeStateBeforeShot = intake.getState();

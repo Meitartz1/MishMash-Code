@@ -4,10 +4,7 @@ import com.acmerobotics.roadrunner.Action;
 import com.acmerobotics.roadrunner.InstantAction;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
-import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
-
-import org.firstinspires.ftc.teamcode.RobotConstants;
 
 /**
  * מערכת האיסוף – מנוע DC שאוסף כדורי POLLEN מהרצפה.
@@ -37,16 +34,16 @@ public class Intake {
     private State state = State.OFF;
 
     /** העוצמה של מצב INTAKE. ב-TeleOp: INTAKE_POWER, באוטונומי: INTAKE_AUTO_POWER. */
-    private double collectPower = RobotConstants.INTAKE_POWER;
+    private double collectPower = IntakeConstants.INTAKE_POWER;
 
     // ---------- 2. בנאי (constructor) ----------
     // נקרא פעם אחת, כשכותבים: new Intake(hardwareMap)
     public Intake(HardwareMap hardwareMap) {
-        // מחפשים מנוע בשם שמוגדר ב-RobotConstants. אם השם לא קיים ב-config – תופיע שגיאה.
-        motor = hardwareMap.get(DcMotorEx.class, RobotConstants.INTAKE_MOTOR);
+        // מחפשים מנוע בשם שמוגדר ב-IntakeConstants. אם השם לא קיים ב-config – תופיע שגיאה.
+        motor = hardwareMap.get(DcMotorEx.class, IntakeConstants.INTAKE_MOTOR);
 
         // הכיוון מהקוד של הקבוצה. אם המנוע מסתובב לכיוון ההפוך – לשנות ל-FORWARD
-        motor.setDirection(DcMotorSimple.Direction.REVERSE);
+        motor.setDirection(IntakeConstants.INTAKE_DIRECTION);
 
         // FLOAT = כשהעוצמה 0 המנוע מסתובב חופשי (לא בולם)
         motor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
@@ -101,7 +98,7 @@ public class Intake {
                 motor.setPower(collectPower);
                 break;
             case REVERSE:
-                motor.setPower(RobotConstants.INTAKE_REVERSE_POWER);
+                motor.setPower(IntakeConstants.INTAKE_REVERSE_POWER);
                 break;
             case OFF:
             default:
