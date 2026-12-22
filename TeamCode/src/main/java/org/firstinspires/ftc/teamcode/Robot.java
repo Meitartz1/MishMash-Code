@@ -12,6 +12,7 @@ import com.qualcomm.robotcore.hardware.HardwareMap;
 
 import org.firstinspires.ftc.teamcode.subsystems.BallStopper;
 import org.firstinspires.ftc.teamcode.subsystems.BallStopperConstants;
+import org.firstinspires.ftc.teamcode.subsystems.Drivetrain;
 import org.firstinspires.ftc.teamcode.subsystems.FlowerCollector;
 import org.firstinspires.ftc.teamcode.subsystems.Intake;
 import org.firstinspires.ftc.teamcode.subsystems.Shooter;
@@ -30,7 +31,7 @@ import org.firstinspires.ftc.teamcode.subsystems.Vision;
 public class Robot {
 
     // public final = כל OpMode יכול להשתמש בהם, אבל אי אפשר להחליף אותם באובייקט אחר
-    public final MecanumDrive drive;
+    public final Drivetrain drive;
     public final Intake intake;
     public final Transfer transfer;
     public final Shooter shooter;
@@ -38,17 +39,13 @@ public class Robot {
     public final BallStopper stopper;
     public final Vision vision;
 
-    /** מהירות הסיבוב של הרובוט, ברדיאנים לשנייה. מתעדכנת ב-update(). */
-    private double headingVelocity = 0;
-
     /**
      * יוצר את כל תתי-המערכות. נקרא ב-init – ולכן לא מזיז שום דבר (חוק G403).
      *
      * @param startPose המיקום שהרובוט מתחיל בו על המגרש (Road Runner צריך לדעת אותו)
      */
     public Robot(HardwareMap hardwareMap, Pose2d startPose) {
-        // MecanumDrive מגיע מ-Road Runner. הוא גם מפעיל bulk reads (קריאה מהירה מה-Hub).
-        drive = new MecanumDrive(hardwareMap, startPose);
+        drive = new Drivetrain(hardwareMap, startPose);
         intake = new Intake(hardwareMap);
         transfer = new Transfer(hardwareMap);
         shooter = new Shooter(hardwareMap);
@@ -68,13 +65,8 @@ public class Robot {
 
     /** לקרוא בכל סיבוב של הלולאה ב-TeleOp. */
     public void update() {
-        // מעדכן את המיקום מה-Pinpoint, ומקבל בחזרה את מהירות הרובוט
-        headingVelocity = drive.updatePoseEstimate().angVel;
+        drive.update();   // המיקום מה-Pinpoint
         shooter.update(); // בקר המהירות של השוטר
-    }
-
-    public double getHeadingVelocity() {
-        return headingVelocity;
     }
 
     /**
@@ -96,6 +88,7 @@ public class Robot {
 
     /** עוצר את כל המנגנונים (חוק G404 – הרובוט עוצר בסוף המשחק). */
     public void stopAll() {
+        drive.stop();
         intake.off();
         transfer.off();
         shooter.stop();

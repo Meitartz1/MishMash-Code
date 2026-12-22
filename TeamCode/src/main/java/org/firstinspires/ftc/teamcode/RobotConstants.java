@@ -14,11 +14,11 @@ import com.acmerobotics.dashboard.config.Config;
  * שימו לב: שינוי ב-Dashboard הוא זמני. ערך טוב שמצאתם – העתיקו לקוד.
  *
  * public static – משתנה ששייך למחלקה עצמה (לא לאובייקט), וכל הקוד יכול לקרוא אותו:
- * RobotConstants.STICK_DEADBAND
+ * RobotConstants.SHOOT_FEED_TIME_SEC
  *
  * final – קבוע שאי אפשר לשנות (משמש לשמות ב-config ולכיווני מנועים).
  *
- * ההנעה: השמות, הכיוונים והכיול נמצאים ב-MecanumDrive.java וב-PinpointLocalizer.java (Road Runner).
+ * ההנעה: שמות המנועים, הכיוונים והכיול נמצאים ב-MecanumDrive.java וב-PinpointLocalizer.java (Road Runner).
  */
 @Config
 public class RobotConstants {
@@ -28,12 +28,6 @@ public class RobotConstants {
     // =====================================================================
     /** כמה זמן (בשניות) ההובלה דוחפת כדורים לשוטר ברצף ירי אחד (ברירת מחדל). */
     public static double SHOOT_FEED_TIME_SEC = 1.5;
-
-    // =====================================================================
-    // TeleOp – נהיגה
-    // =====================================================================
-    /** סטיק שזז פחות מזה נחשב "לא זז" (deadband) – מונע זחילה של הרובוט. */
-    public static double STICK_DEADBAND = 0.1; // מהקוד של הקבוצה
 
     // =====================================================================
     // אוטונומי – מהירות ירי לכל מסלול (ticks לשנייה), מהקוד של הקבוצה

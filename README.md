@@ -119,6 +119,7 @@
 | נעילה על ה-HIVE | לפי זווית התג במצלמה (`tx`), בלי מיקום במגרש. ה-Pinpoint משמש רק לזווית הרובוט בין תמונה לתמונה. X נועל, הסטיק הימני מבטל, והנסיעה נשארת פעילה | סטייה במיקום במגרש לא משפיעה; הנעילה ממשיכה לעקוב כשהרובוט או ה-HIVE זזים. המשגר והמצלמה פונים שניהם לאחור |
 | ברית ב-TeleOp | מגיעה מהאוטונומי, בלי לגעת בשלט. רק לאימון בלי אוטונומי: אפשר לשנות ב-INIT של ה-TeleOp (X = כחול, B = אדום) | הנעילה חייבת לדעת איזה HIVE שלנו, גם באימון בלי אוטונומי |
 | קבועים וכיול | מחלקת `Constants` לכל מערכת, ליד מחלקת הלוגיקה | הפרדה בין "מה המערכת עושה" ל"באילו מספרים"; כל מי שמכוונן פותח קובץ קטן אחד |
+| ההנעה כ-Subsystem | `Drivetrain` עוטף את `MecanumDrive` של Road Runner ולא משנה אותו; שאר הקוד מדבר רק עם `robot.drive` | אותו מבנה כמו שאר המערכות, בלי לגעת בספרייה חיצונית |
 | זיהוי לחיצות | `gamepad.aWasPressed()` וכו' – מובנה ב-SDK | אין צורך במחלקה משלנו |
 | הערות בקוד | עברית | התלמידים חדשים בתכנות |
 | הקוד הקודם של הקבוצה | לוקחים ממנו **רק ערכים יבשים** (שמות config, PIDF, כיולים, מיקומי סרבו, כיוונים) – לא לוגיקה | הוא נכתב על ידי תלמידים בלי ניסיון; כל הלוגיקה נכתבת מחדש לפי הארכיטקטורה כאן |
@@ -221,9 +222,10 @@ teamcode/
 │                                      ← Road Runner – לא בשימוש, נשארים כי tuning צריך אותם
 │
 ├── Robot.java              ← "הרובוט": מחזיק את כל תתי-המערכות + רצף הירי
-├── RobotConstants.java     ← רק קבועים שלא שייכים למערכת אחת (רצף ירי, deadband, אוטונומי)
+├── RobotConstants.java     ← רק קבועים שלא שייכים למערכת אחת (רצף ירי, אוטונומי)
 │
 ├── subsystems/             ← לכל מנגנון שתי מחלקות: לוגיקה + Constants (כיול וקבועים)
+│   ├── Drivetrain.java + DrivetrainConstants.java            הנעה: עוטף את MecanumDrive של Road Runner
 │   ├── Intake.java + IntakeConstants.java                    מנוע איסוף
 │   ├── Transfer.java + TransferConstants.java                מנוע הובלה
 │   ├── Shooter.java + ShooterConstants.java                  flywheel, 2 מנועים, בקרת מהירות
@@ -304,7 +306,8 @@ teamcode/
 | מעצור | `BallStopperConstants` |
 | מצלמה | `VisionConstants` |
 | נעילה על ה-HIVE | `HiveLockConstants` (ב-`util/`) |
-| הנעה | `MecanumDrive.java`, `PinpointLocalizer.java` – Road Runner, רק הצוות מעדכן |
+| הנעה – TeleOp | `DrivetrainConstants` ("קדימה" של הנהג, deadband) |
+| הנעה – שמות וכיווני מנועים, כיול Road Runner | `MecanumDrive.java`, `PinpointLocalizer.java` – רק הצוות מעדכן. אין להם עותק ב-`DrivetrainConstants`, כי גם תוכניות הכיול קוראות משם |
 
 ### התבנית של כל Subsystem
 
@@ -462,6 +465,7 @@ teamcode/
 | 2026-12-22 | נעילה על ה-HIVE: ביטול בכל תזוזה של הסטיק הימני, התעלמות מלחיצה שנשארה מה-INIT, ו-telemetry לבדיקה (גרסת קוד, לחיצות, ביטולים) | `MainTeleOp.java`, `README.md` |
 | 2026-12-22 | כלל חדש: Claude לא משנה ספריות חיצוניות (Road Runner, FTC SDK, Gradle), רק את המחלקות שלנו | `README.md`, `CLAUDE.md` |
 | 2026-12-22 | מחלקת כיול (`Constants`) לכל מערכת; `RobotConstants` נשאר רק לקבועים משותפים. הערכים לא השתנו | `subsystems/*Constants.java`, `HiveLockConstants.java`, `RobotConstants.java`, כל המחלקות שמשתמשות בקבועים, `README.md`, `CLAUDE.md` |
+| 2026-12-22 | ההנעה הפכה ל-Subsystem (`Drivetrain`); הנסיעה Field-Centric עברה אליו מה-TeleOp; `stopAll` עוצר גם את הגלגלים | `Drivetrain.java`, `DrivetrainConstants.java`, `Robot.java`, `RobotConstants.java`, `MainTeleOp.java`, `MainAuto.java`, `README.md` |
 
 ---
 

@@ -116,7 +116,7 @@ public abstract class MainAuto extends LinearOpMode {
         autoTimer.reset();
         // שומרים את הברית ל-TeleOp כבר עכשיו – כך היא עוברת גם אם האוטונומי נעצר באמצע
         PoseStorage.alliance = alliance;
-        robot.drive.localizer.setPose(startPoseFor(routine));
+        robot.drive.setPose(startPoseFor(routine));
         robot.start();
         robot.intake.setCollectPower(IntakeConstants.INTAKE_AUTO_POWER);
 
@@ -126,7 +126,7 @@ public abstract class MainAuto extends LinearOpMode {
         // ================= END =================
         robot.stopAll();
         // שומרים את המיקום בשביל ה-TeleOp
-        PoseStorage.currentPose = robot.drive.localizer.getPose();
+        PoseStorage.currentPose = robot.drive.getPose();
     }
 
     private Pose2d startPoseFor(Routine r) {
