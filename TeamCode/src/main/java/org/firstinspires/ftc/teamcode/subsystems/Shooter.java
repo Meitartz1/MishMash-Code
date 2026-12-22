@@ -7,13 +7,10 @@ import com.acmerobotics.roadrunner.Action;
 import com.acmerobotics.roadrunner.InstantAction;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
-import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.VoltageSensor;
 import com.qualcomm.robotcore.util.ElapsedTime;
 import com.qualcomm.robotcore.util.Range;
-
-import org.firstinspires.ftc.teamcode.RobotConstants;
 
 /**
  * השוטר – flywheel עם שני מנועי DC ובקרת מהירות (velocity).
@@ -48,12 +45,12 @@ public class Shooter {
     private double lastError = 0;     // השגיאה בסיבוב הקודם (בשביל D)
 
     public Shooter(HardwareMap hardwareMap) {
-        leftMotor = hardwareMap.get(DcMotorEx.class, RobotConstants.SHOOTER_LEFT_MOTOR);
-        rightMotor = hardwareMap.get(DcMotorEx.class, RobotConstants.SHOOTER_RIGHT_MOTOR);
+        leftMotor = hardwareMap.get(DcMotorEx.class, ShooterConstants.SHOOTER_LEFT_MOTOR);
+        rightMotor = hardwareMap.get(DcMotorEx.class, ShooterConstants.SHOOTER_RIGHT_MOTOR);
 
         // הכיוונים מהקוד של הקבוצה. שני המנועים צריכים לסובב את ה-flywheel לאותו כיוון.
-        leftMotor.setDirection(DcMotorSimple.Direction.FORWARD);
-        rightMotor.setDirection(DcMotorSimple.Direction.FORWARD);
+        leftMotor.setDirection(ShooterConstants.SHOOTER_LEFT_DIRECTION);
+        rightMotor.setDirection(ShooterConstants.SHOOTER_RIGHT_DIRECTION);
 
         // RUN_WITHOUT_ENCODER = אנחנו שולטים בכוח בעצמנו. האנקודר של ShooterL עדיין נקרא.
         leftMotor.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
@@ -70,9 +67,9 @@ public class Shooter {
 
     // ---------- פקודות ----------
 
-    /** מתחיל לסובב את ה-flywheel למהירות הירי מ-RobotConstants. */
+    /** מתחיל לסובב את ה-flywheel למהירות הירי מ-ShooterConstants. */
     public void spinUp() {
-        setTargetVelocity(RobotConstants.SHOOTER_TARGET_VELOCITY);
+        setTargetVelocity(ShooterConstants.SHOOTER_TARGET_VELOCITY);
     }
 
     /** מתחיל לסובב את ה-flywheel למהירות שנבחרה (ticks לשנייה) – למשל מהירות אחרת באוטונומי. */
@@ -141,14 +138,14 @@ public class Shooter {
         double derivative = (error - lastError) / dt;
         lastError = error;
 
-        double pidf = RobotConstants.SHOOTER_P * error
-                + RobotConstants.SHOOTER_I * integral
-                + RobotConstants.SHOOTER_D * derivative
-                + RobotConstants.SHOOTER_F * targetVelocity;
+        double pidf = ShooterConstants.SHOOTER_P * error
+                + ShooterConstants.SHOOTER_I * integral
+                + ShooterConstants.SHOOTER_D * derivative
+                + ShooterConstants.SHOOTER_F * targetVelocity;
 
-        // Math.max(..., 8.0) – הגנה: אם החיישן מחזיר מתח נמוך מדי, לא נחלק במספר קטן
-        double voltage = Math.max(voltageSensor.getVoltage(), 8.0);
-        double power = (RobotConstants.SHOOTER_S + pidf) * RobotConstants.SHOOTER_IDEAL_VOLTAGE / voltage;
+        // Math.max – הגנה: אם החיישן מחזיר מתח נמוך מדי, לא נחלק במספר קטן
+        double voltage = Math.max(voltageSensor.getVoltage(), ShooterConstants.SHOOTER_MIN_VOLTAGE);
+        double power = (ShooterConstants.SHOOTER_S + pidf) * ShooterConstants.SHOOTER_IDEAL_VOLTAGE / voltage;
 
         // Range.clip – מגביל את הכוח לטווח 0 עד 1 (ה-flywheel לא מסתובב אחורה)
         setPower(Range.clip(power, 0.0, 1.0));
@@ -170,7 +167,7 @@ public class Shooter {
         if (targetVelocity <= 0) {
             return false;
         }
-        return Math.abs(getCurrentVelocity() - targetVelocity) <= RobotConstants.SHOOTER_VELOCITY_TOLERANCE;
+        return Math.abs(getCurrentVelocity() - targetVelocity) <= ShooterConstants.SHOOTER_VELOCITY_TOLERANCE;
     }
 
     // ---------- Actions ----------
@@ -214,7 +211,7 @@ public class Shooter {
             packet.put("shooter target (ticks/s)", targetVelocity);
             packet.put("shooter current (ticks/s)", getCurrentVelocity());
 
-            boolean timedOut = timer.seconds() > RobotConstants.SHOOTER_SPINUP_TIMEOUT_SEC;
+            boolean timedOut = timer.seconds() > ShooterConstants.SHOOTER_SPINUP_TIMEOUT_SEC;
             return !isReady() && !timedOut;
         }
     }

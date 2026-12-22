@@ -26,3 +26,4 @@
     - **אסור לשנות:** קובצי Road Runner (`MecanumDrive.java`, `TankDrive.java`, `Localizer.java`, `Drawing.java`, כל `*Localizer.java`, `messages/`, `tuning/`), התיקייה `FtcRobotController/`, קובצי `*.gradle`, `gradle/`, `libs/` ו-`TeamCode/lib/`.
     - זה כולל גם ערכי כיול (`PARAMS`) ושמות וכיווני מנועים בקבצים האלה: הצוות מעדכן אותם ידנית.
     - אם נראה שהפתרון דורש שינוי שם – עצור, הסבר את הבעיה והצע פתרון בתוך המחלקות שלנו.
+11. **מחלקת כיול לכל מערכת:** כל מספר, שם ב-config וכיוון נמצאים במחלקת ה-`Constants` של המערכת (`Intake` → `IntakeConstants`), ולא בתוך הלוגיקה. מערכת חדשה מקבלת מיד מחלקה כזו. `RobotConstants` – רק למה שלא שייך למערכת אחת.

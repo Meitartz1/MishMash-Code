@@ -15,6 +15,7 @@ import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.teamcode.Robot;
 import org.firstinspires.ftc.teamcode.RobotConstants;
+import org.firstinspires.ftc.teamcode.subsystems.IntakeConstants;
 import org.firstinspires.ftc.teamcode.subsystems.Vision;
 import org.firstinspires.ftc.teamcode.util.Alliance;
 import org.firstinspires.ftc.teamcode.util.IfAction;
@@ -117,7 +118,7 @@ public abstract class MainAuto extends LinearOpMode {
         PoseStorage.alliance = alliance;
         robot.drive.localizer.setPose(startPoseFor(routine));
         robot.start();
-        robot.intake.setCollectPower(RobotConstants.INTAKE_AUTO_POWER);
+        robot.intake.setCollectPower(IntakeConstants.INTAKE_AUTO_POWER);
 
         // withUpdates – בקר השוטר מתעדכן לאורך כל האוטונומי
         Actions.runBlocking(robot.withUpdates(plannedRoutine));

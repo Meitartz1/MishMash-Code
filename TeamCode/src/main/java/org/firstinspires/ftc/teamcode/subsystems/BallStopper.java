@@ -5,8 +5,6 @@ import com.acmerobotics.roadrunner.InstantAction;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.Servo;
 
-import org.firstinspires.ftc.teamcode.RobotConstants;
-
 /**
  * מעצור כדורים – סרבו שחוסם או פותח את המעבר מההובלה לשוטר.
  *
@@ -23,10 +21,10 @@ public class BallStopper {
     private boolean commanded = false;
 
     public BallStopper(HardwareMap hardwareMap) {
-        servo = hardwareMap.get(Servo.class, RobotConstants.STOPPER_SERVO);
+        servo = hardwareMap.get(Servo.class, BallStopperConstants.STOPPER_SERVO);
 
-        // TODO: אם הסרבו זז לכיוון ההפוך – לשנות ל-REVERSE
-        servo.setDirection(Servo.Direction.FORWARD);
+        // הכיוון מוגדר ב-BallStopperConstants
+        servo.setDirection(BallStopperConstants.STOPPER_DIRECTION);
 
         // שימו לב: אין כאן setPosition! סרבו מקבל כוח רק בפקודה הראשונה,
         // וב-init אסור לסרבו לזוז (חוק G403). את המעצור סוגרים ב-start.
@@ -37,7 +35,7 @@ public class BallStopper {
         if (commanded && open) {
             return; // כבר פתוח – לא שולחים שוב (TeleOp קורא לזה בכל סיבוב)
         }
-        servo.setPosition(RobotConstants.STOPPER_OPEN_POSITION);
+        servo.setPosition(BallStopperConstants.STOPPER_OPEN_POSITION);
         open = true;
         commanded = true;
     }
@@ -47,7 +45,7 @@ public class BallStopper {
         if (commanded && !open) {
             return; // כבר סגור – לא שולחים שוב
         }
-        servo.setPosition(RobotConstants.STOPPER_CLOSED_POSITION);
+        servo.setPosition(BallStopperConstants.STOPPER_CLOSED_POSITION);
         open = false;
         commanded = true;
     }

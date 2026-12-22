@@ -4,10 +4,7 @@ import com.acmerobotics.roadrunner.Action;
 import com.acmerobotics.roadrunner.InstantAction;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
-import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
-
-import org.firstinspires.ftc.teamcode.RobotConstants;
 
 /**
  * מערכת ההובלה – מנוע DC שמעביר כדורים מהאיסוף אל השוטר.
@@ -29,10 +26,10 @@ public class Transfer {
     private State state = State.OFF;
 
     public Transfer(HardwareMap hardwareMap) {
-        motor = hardwareMap.get(DcMotorEx.class, RobotConstants.TRANSFER_MOTOR);
+        motor = hardwareMap.get(DcMotorEx.class, TransferConstants.TRANSFER_MOTOR);
 
         // הכיוון מהקוד של הקבוצה. אם המנוע מסתובב לכיוון ההפוך – לשנות ל-REVERSE
-        motor.setDirection(DcMotorSimple.Direction.FORWARD);
+        motor.setDirection(TransferConstants.TRANSFER_DIRECTION);
 
         // BRAKE = כשהעוצמה 0 המנוע בולם, כדי שכדורים לא יתגלגלו לבד לשוטר
         motor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
@@ -58,10 +55,10 @@ public class Transfer {
         state = newState;
         switch (state) {
             case FEED:
-                motor.setPower(RobotConstants.TRANSFER_FEED_POWER);
+                motor.setPower(TransferConstants.TRANSFER_FEED_POWER);
                 break;
             case REVERSE:
-                motor.setPower(RobotConstants.TRANSFER_REVERSE_POWER);
+                motor.setPower(TransferConstants.TRANSFER_REVERSE_POWER);
                 break;
             case OFF:
             default:

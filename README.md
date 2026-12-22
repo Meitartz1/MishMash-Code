@@ -118,6 +118,7 @@
 | שוטר | בקר PIDF בקוד שלנו + פיצוי מתח, מהירות נמדדת מ-`ShooterL` בלבד | רק ל-`ShooterL` יש כבל אנקודר; אותו חישוב כמו בקוד הקודם של הקבוצה, כדי שהמקדמים המכוילים יעבדו |
 | נעילה על ה-HIVE | לפי זווית התג במצלמה (`tx`), בלי מיקום במגרש. ה-Pinpoint משמש רק לזווית הרובוט בין תמונה לתמונה. X נועל, הסטיק הימני מבטל, והנסיעה נשארת פעילה | סטייה במיקום במגרש לא משפיעה; הנעילה ממשיכה לעקוב כשהרובוט או ה-HIVE זזים. המשגר והמצלמה פונים שניהם לאחור |
 | ברית ב-TeleOp | מגיעה מהאוטונומי, בלי לגעת בשלט. רק לאימון בלי אוטונומי: אפשר לשנות ב-INIT של ה-TeleOp (X = כחול, B = אדום) | הנעילה חייבת לדעת איזה HIVE שלנו, גם באימון בלי אוטונומי |
+| קבועים וכיול | מחלקת `Constants` לכל מערכת, ליד מחלקת הלוגיקה | הפרדה בין "מה המערכת עושה" ל"באילו מספרים"; כל מי שמכוונן פותח קובץ קטן אחד |
 | זיהוי לחיצות | `gamepad.aWasPressed()` וכו' – מובנה ב-SDK | אין צורך במחלקה משלנו |
 | הערות בקוד | עברית | התלמידים חדשים בתכנות |
 | הקוד הקודם של הקבוצה | לוקחים ממנו **רק ערכים יבשים** (שמות config, PIDF, כיולים, מיקומי סרבו, כיוונים) – לא לוגיקה | הוא נכתב על ידי תלמידים בלי ניסיון; כל הלוגיקה נכתבת מחדש לפי הארכיטקטורה כאן |
@@ -220,15 +221,15 @@ teamcode/
 │                                      ← Road Runner – לא בשימוש, נשארים כי tuning צריך אותם
 │
 ├── Robot.java              ← "הרובוט": מחזיק את כל תתי-המערכות + רצף הירי
-├── RobotConstants.java     ← כל השמות והמספרים (@Config – ניתן לשינוי מ-Dashboard)
+├── RobotConstants.java     ← רק קבועים שלא שייכים למערכת אחת (רצף ירי, deadband, אוטונומי)
 │
-├── subsystems/             ← מחלקה לכל מנגנון
-│   ├── Intake.java           מנוע איסוף
-│   ├── Transfer.java         מנוע הובלה
-│   ├── Shooter.java          flywheel, 2 מנועים, בקרת מהירות
-│   ├── FlowerCollector.java  סרבו רמפה ל-FLOWER
-│   ├── BallStopper.java      סרבו מעצור
-│   └── Vision.java           Limelight + AprilTags של ה-HIVE
+├── subsystems/             ← לכל מנגנון שתי מחלקות: לוגיקה + Constants (כיול וקבועים)
+│   ├── Intake.java + IntakeConstants.java                    מנוע איסוף
+│   ├── Transfer.java + TransferConstants.java                מנוע הובלה
+│   ├── Shooter.java + ShooterConstants.java                  flywheel, 2 מנועים, בקרת מהירות
+│   ├── FlowerCollector.java + FlowerCollectorConstants.java  סרבו רמפה ל-FLOWER
+│   ├── BallStopper.java + BallStopperConstants.java          סרבו מעצור
+│   └── Vision.java + VisionConstants.java                    Limelight + AprilTags של ה-HIVE
 │
 ├── opmodes/
 │   ├── teleop/MainTeleOp.java   TeleOp, Field-Centric, שני נהגים, כפתורים כמו בקוד הקודם
@@ -240,7 +241,7 @@ teamcode/
 └── util/
     ├── Alliance.java         RED / BLUE
     ├── PoseStorage.java      מעביר מיקום וברית מהאוטונומי ל-TeleOp
-    ├── HiveLock.java         מחשב את הסיבוב לנעילה על ה-HIVE
+    ├── HiveLock.java + HiveLockConstants.java   מחשב את הסיבוב לנעילה על ה-HIVE
     ├── MatchTimer.java       שעון TeleOp + רטט ב-1:00 וב-0:20
     ├── ActionRunner.java     מריץ Actions ב-TeleOp בלי לעצור את הנהיגה
     ├── WaitUntilAction.java  Action: מחכה לתנאי או ל-timeout
@@ -284,6 +285,27 @@ teamcode/
 | `WAIT_FOR_PARTNER` | `teambetterthanus` / `teambetterthanusblue` | (-68, -16, 180°) | נקודת ירי → מחכים שהשותף יטה את ה-HIVE (עד 20 שניות) → ירי → חנייה |
 | `FORWARD` | `forward` | (-68, -16, 180°) | נסיעה ישרה עד x = 6.7 |
 
+### מחלקת כיול לכל מערכת
+
+לכל מערכת יש שתי מחלקות, זו ליד זו:
+
+- **`Intake.java`** – הלוגיקה: מה המערכת עושה.
+- **`IntakeConstants.java`** – הנתונים: שמות ב-config, כיוונים, עוצמות, מיקומים, PIDF וזמנים.
+
+כדי לכוונן פותחים רק את קובץ ה-`Constants`. ב-Dashboard כל מערכת מופיעה בנפרד, בשם המחלקה.
+מערכת חדשה מקבלת מיד מחלקת `Constants` משלה, ולא כותבים מספרים בתוך הלוגיקה.
+
+| מערכת | מחלקת הכיול |
+|---|---|
+| איסוף | `IntakeConstants` |
+| הובלה | `TransferConstants` |
+| שוטר | `ShooterConstants` |
+| רמפת FLOWER | `FlowerCollectorConstants` |
+| מעצור | `BallStopperConstants` |
+| מצלמה | `VisionConstants` |
+| נעילה על ה-HIVE | `HiveLockConstants` (ב-`util/`) |
+| הנעה | `MecanumDrive.java`, `PinpointLocalizer.java` – Road Runner, רק הצוות מעדכן |
+
 ### התבנית של כל Subsystem
 
 כל מנגנון בנוי מארבעה חלקים, באותו סדר:
@@ -311,7 +333,7 @@ teamcode/
 ### איך עובדים עם הקוד
 
 - כל מקום שצריך לשנות מסומן ב-`TODO`. ב-Android Studio: **View → Tool Windows → TODO** מציג את כולם.
-- מספרים (עוצמות, מיקומי סרבו, RPM, PIDF) – ב-`RobotConstants.java`. אפשר לכוונן ב-FTC Dashboard
+- מספרים (עוצמות, מיקומי סרבו, RPM, PIDF) – במחלקת ה-`Constants` של כל מערכת. אפשר לכוונן ב-FTC Dashboard
   (`http://192.168.43.1:8080/dash` כשמחוברים ל-Wi-Fi של הרובוט) ואז להעתיק את הערך הטוב לקוד.
 - שמות ההנעה וה-Pinpoint – ב-`MecanumDrive.java` (`leftFront` וכו') וב-`PinpointLocalizer.java` (`pinpoint`).
 
@@ -329,15 +351,15 @@ teamcode/
 | הנעה | מנוע אחורי ימני | DC Motor | `br` | `MecanumDrive.java` |
 | הנעה | מנוע קדמי ימני | DC Motor | `fr` | `MecanumDrive.java` |
 | הנעה | Pinpoint | goBILDA Pinpoint | `pinpoint` | `PinpointLocalizer.java` |
-| איסוף | מנוע | DC Motor | `intake` | `RobotConstants.java` |
-| הובלה | מנוע | DC Motor | `transfer` | `RobotConstants.java` |
-| ירי | מנוע שמאלי (**עם אנקודר**) | DC Motor | `ShooterL` | `RobotConstants.java` |
-| ירי | מנוע ימני (בלי אנקודר) | DC Motor | `ShooterR` | `RobotConstants.java` |
-| Flower | סרבו | Servo | `servoflower` | `RobotConstants.java` |
-| מעצור | סרבו | Servo | `stopper` | `RobotConstants.java` |
-| מצלמה | Limelight 3A | Limelight3A | `limelight` | `RobotConstants.java` |
+| איסוף | מנוע | DC Motor | `intake` | `IntakeConstants.java` |
+| הובלה | מנוע | DC Motor | `transfer` | `TransferConstants.java` |
+| ירי | מנוע שמאלי (**עם אנקודר**) | DC Motor | `ShooterL` | `ShooterConstants.java` |
+| ירי | מנוע ימני (בלי אנקודר) | DC Motor | `ShooterR` | `ShooterConstants.java` |
+| Flower | סרבו | Servo | `servoflower` | `FlowerCollectorConstants.java` |
+| מעצור | סרבו | Servo | `stopper` | `BallStopperConstants.java` |
+| מצלמה | Limelight 3A | Limelight3A | `limelight` | `VisionConstants.java` |
 
-מקור השמות: הקוד הקודם של הקבוצה. מנגנון חדש שעוד לא מחובר – רושמים את השם שלו בהערה ב-`RobotConstants.java` עד שיחובר.
+מקור השמות: הקוד הקודם של הקבוצה. מנגנון חדש שעוד לא מחובר – רושמים את השם שלו בהערה במחלקת ה-`Constants` שלו עד שיחובר.
 
 ### ערכים שהועתקו מהקוד הקודם של הקבוצה
 
@@ -348,11 +370,11 @@ teamcode/
 | Road Runner – בקר מסלול | `axialGain = 10`, `lateralGain = 8`, `headingGain = 14` | `MecanumDrive.java` |
 | כיווני הנעה | `fl` FORWARD, `fr` REVERSE, `bl` REVERSE, `br` FORWARD | `MecanumDrive.java` |
 | Pinpoint | encoder מקביל FORWARD, ניצב REVERSED | `PinpointLocalizer.java` |
-| Limelight | pipeline 0, הטיה 30°, גובה עדשה 0.31 מ', המצלמה פונה **לאחור** (yaw 180°) | `RobotConstants.java` |
-| שוטר | יעד 1680 ticks/s, P=0.065, F=0.000757, מתח אידיאלי 11.5V | `RobotConstants.java` |
-| מעצור | סגור 0.55, פתוח 0.4 | `RobotConstants.java` |
-| Flower | למעלה 0.8, למטה 0.34 | `RobotConstants.java` |
-| איסוף / הובלה | איסוף 1.0 / -0.6 (כיוון REVERSE), הובלה 1.0 / -1.0 | `RobotConstants.java`, `Intake.java` |
+| Limelight | pipeline 0, הטיה 30°, גובה עדשה 0.31 מ', המצלמה פונה **לאחור** (yaw 180°) | `VisionConstants.java` |
+| שוטר | יעד 1680 ticks/s, P=0.065, F=0.000757, מתח אידיאלי 11.5V | `ShooterConstants.java` |
+| מעצור | סגור 0.55, פתוח 0.4 | `BallStopperConstants.java` |
+| Flower | למעלה 0.8, למטה 0.34 | `FlowerCollectorConstants.java` |
+| איסוף / הובלה | איסוף 1.0 / -0.6 (כיוון REVERSE), הובלה 1.0 / -1.0 | `IntakeConstants.java`, `TransferConstants.java` |
 
 ---|---|---|---|---|---|
 | הנעה | מנוע קדמי שמאלי | DC Motor | `leftFront` | ⏳ | `MecanumDrive.java` |
@@ -360,13 +382,13 @@ teamcode/
 | הנעה | מנוע אחורי ימני | DC Motor | `rightBack` | ⏳ | `MecanumDrive.java` |
 | הנעה | מנוע קדמי ימני | DC Motor | `rightFront` | ⏳ | `MecanumDrive.java` |
 | הנעה | Pinpoint | goBILDA Pinpoint | `pinpoint` | I2C ⏳ | `PinpointLocalizer.java` |
-| איסוף | מנוע | DC Motor | `intake` | ⏳ | `RobotConstants.java` |
-| הובלה | מנוע | DC Motor | `transfer` | ⏳ | `RobotConstants.java` |
-| ירי | מנוע שמאלי | DC Motor | `shooterLeft` | ⏳ | `RobotConstants.java` |
-| ירי | מנוע ימני | DC Motor | `shooterRight` | ⏳ | `RobotConstants.java` |
-| Flower | סרבו | Servo | `flower` | ⏳ | `RobotConstants.java` |
-| מעצור | סרבו | Servo | `stopper` | ⏳ | `RobotConstants.java` |
-| מצלמה | Limelight 3A | Limelight3A | `limelight` | USB | `RobotConstants.java` |
+| איסוף | מנוע | DC Motor | `intake` | ⏳ | `IntakeConstants.java` |
+| הובלה | מנוע | DC Motor | `transfer` | ⏳ | `TransferConstants.java` |
+| ירי | מנוע שמאלי | DC Motor | `shooterLeft` | ⏳ | `ShooterConstants.java` |
+| ירי | מנוע ימני | DC Motor | `shooterRight` | ⏳ | `ShooterConstants.java` |
+| Flower | סרבו | Servo | `flower` | ⏳ | `FlowerCollectorConstants.java` |
+| מעצור | סרבו | Servo | `stopper` | ⏳ | `BallStopperConstants.java` |
+| מצלמה | Limelight 3A | Limelight3A | `limelight` | USB | `VisionConstants.java` |
 
 ---
 
@@ -439,6 +461,7 @@ teamcode/
 | 2026-12-21 | האוטונומיים הופרדו לתוכניות לפי ברית ומסלול, בלי שימוש בשלט אחרי INIT; הברית נשמרת ל-TeleOp מיד אחרי ▶ | `MainAuto.java`, `RedAutos.java`, `BlueAutos.java`, `README.md` |
 | 2026-12-22 | נעילה על ה-HIVE: ביטול בכל תזוזה של הסטיק הימני, התעלמות מלחיצה שנשארה מה-INIT, ו-telemetry לבדיקה (גרסת קוד, לחיצות, ביטולים) | `MainTeleOp.java`, `README.md` |
 | 2026-12-22 | כלל חדש: Claude לא משנה ספריות חיצוניות (Road Runner, FTC SDK, Gradle), רק את המחלקות שלנו | `README.md`, `CLAUDE.md` |
+| 2026-12-22 | מחלקת כיול (`Constants`) לכל מערכת; `RobotConstants` נשאר רק לקבועים משותפים. הערכים לא השתנו | `subsystems/*Constants.java`, `HiveLockConstants.java`, `RobotConstants.java`, כל המחלקות שמשתמשות בקבועים, `README.md`, `CLAUDE.md` |
 
 ---
 

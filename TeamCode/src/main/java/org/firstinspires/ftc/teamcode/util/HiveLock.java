@@ -2,7 +2,6 @@ package org.firstinspires.ftc.teamcode.util;
 
 import com.acmerobotics.roadrunner.Rotation2d;
 
-import org.firstinspires.ftc.teamcode.RobotConstants;
 import org.firstinspires.ftc.teamcode.subsystems.Vision;
 
 /**
@@ -67,7 +66,7 @@ public class HiveLock {
         return locked
                 && vision.hasFreshFrame()
                 && vision.sees(cell)
-                && Math.abs(errorDegrees) <= RobotConstants.AIM_TOLERANCE_DEGREES;
+                && Math.abs(errorDegrees) <= HiveLockConstants.AIM_TOLERANCE_DEGREES;
     }
 
     /**
@@ -85,15 +84,15 @@ public class HiveLock {
         errorDegrees = Math.toDegrees(targetHeading.minus(robotHeading));
 
         // P: כוח לפי גודל השגיאה. D: בלם לפי מהירות הסיבוב, כדי לא לעבור את היעד.
-        double power = RobotConstants.AIM_P * errorDegrees
-                - RobotConstants.AIM_D * Math.toDegrees(headingVelocity);
+        double power = HiveLockConstants.AIM_P * errorDegrees
+                - HiveLockConstants.AIM_D * Math.toDegrees(headingVelocity);
 
         // כוח קטן קבוע שמתגבר על החיכוך. רק כשעוד לא הגענו – אחרת הרובוט ירעד סביב היעד.
-        if (Math.abs(errorDegrees) > RobotConstants.AIM_TOLERANCE_DEGREES) {
-            power += Math.signum(errorDegrees) * RobotConstants.AIM_S;
+        if (Math.abs(errorDegrees) > HiveLockConstants.AIM_TOLERANCE_DEGREES) {
+            power += Math.signum(errorDegrees) * HiveLockConstants.AIM_S;
         }
 
-        double max = RobotConstants.AIM_MAX_POWER;
+        double max = HiveLockConstants.AIM_MAX_POWER;
         return Math.max(-max, Math.min(max, power));
     }
 
@@ -123,7 +122,7 @@ public class HiveLock {
         // tx חיובי = ה-CELL מימין למרכז = צריך להסתובב ימינה (עם כיוון השעון).
         // ב-Road Runner "ימינה" הוא שלילי, לכן מחסרים.
         // זה נכון גם כשהמצלמה פונה לאחור: כשהרובוט מסתובב ימינה, גם המצלמה מסתובבת ימינה.
-        double turnDegrees = -(tx - RobotConstants.AIM_OFFSET_DEGREES);
+        double turnDegrees = -(tx - HiveLockConstants.AIM_OFFSET_DEGREES);
         targetHeading = robotHeading.plus(Math.toRadians(turnDegrees));
         return true;
     }
