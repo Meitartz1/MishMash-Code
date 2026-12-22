@@ -86,7 +86,9 @@
 - [ ] Flower: האם לסרבו יש רק שני מצבים (למעלה/למטה)? (הקוד מניח שכן)
 - [ ] אוטונומי: לבדוק על המגרש את ההחלטה לפי המצלמה (`MainAuto` – `IfAction` ו-`WaitUntilAction`)
 - [ ] אוטונומי: מסלול `BlueOneTipAndPark` מהקוד הקודם סומן "not updated" ולא הועבר – `ONE_TIP_AND_PARK` מבוסס על הגרסה האדומה, לשתי הבריתות
-- [ ] TeleOp: הנעילה על ה-HIVE עובדת על הרובוט, אבל הוא מעט רועד – לכוונן את `AIM_S`, `AIM_D` ב-`HiveLockConstants`
+- [ ] **למדוד את הרובוט כולל פגושים** ולעדכן `ROBOT_LENGTH_INCHES` ו-`ROBOT_WIDTH_INCHES` ב-`DrivetrainConstants` (כרגע 18 על 18 זמני). בלי זה האיפוס בפינה לא מדויק
+- [ ] TeleOp: לבדוק על הרובוט את הנעילה לפי אודומטריה ואת האיפוס בפינה, בשתי הבריתות, ולבדוק אם הרעידה נעלמה (`AIM_SETTLED_DEGREES`, `AIM_S`, `CAMERA_WEIGHT` ב-`HiveLockConstants`)
+- [ ] TeleOp: הנעילה מכוונת ל-CELL **הקרוב**, גם אם הוא לא זה שפונה למעלה. להחליט אם זה מתאים למשחק
 
 ---
 
@@ -115,7 +117,8 @@
 | מערכת צירים לשתי הבריתות | אותן נקודות לאדום ולכחול; רק ה-CELL שהמצלמה מחפשת מתחלף (`MainAuto.forAlliance`) | המגרש סימטרי בסיבוב 180°; כך עבד גם הקוד הקודם. ב-TeleOp: "קדימה" של הנהג = 90° לשתי הבריתות |
 | רצף ירי | Action אחד (`Robot.shootAction`) לאוטונומי ול-TeleOp | אותו קוד בשני המקומות; ב-TeleOp רץ דרך `ActionRunner` בלי לעצור את הנהיגה |
 | שוטר | בקר PIDF בקוד שלנו + פיצוי מתח, מהירות נמדדת מ-`ShooterL` בלבד | רק ל-`ShooterL` יש כבל אנקודר; אותו חישוב כמו בקוד הקודם של הקבוצה, כדי שהמקדמים המכוילים יעבדו |
-| נעילה על ה-HIVE | לפי זווית התג במצלמה (`tx`), בלי מיקום במגרש. ה-Pinpoint משמש רק לזווית הרובוט בין תמונה לתמונה. X נועל, הסטיק הימני מבטל, והנסיעה נשארת פעילה | סטייה במיקום במגרש לא משפיעה; הנעילה ממשיכה לעקוב כשהרובוט או ה-HIVE זזים. המשגר והמצלמה פונים שניהם לאחור |
+| נעילה על ה-HIVE | X מכוון ל-CELL הקרוב של הברית לפי האודומטריה, והמצלמה מתקנת בעדינות את הסטייה כשרואים תגים. אם המיקום לא ידוע – לפי המצלמה בלבד. ב-1° הרובוט מפסיק לתקן, ומתחיל שוב רק מעל 2°. הסטיק הימני מבטל, והנסיעה נשארת פעילה | האודומטריה עובדת גם בלי לראות תגים אבל סוטה עם הזמן; המצלמה מדויקת אבל רועשת. האזור שבו לא מתקנים מונע רעידה. המשגר והמצלמה פונים שניהם לאחור |
+| איפוס מיקום ב-TeleOp | OPTIONS קובע מיקום, זווית ו"קדימה" יחד, ורק בפינה של ה-GARDEN שלנו: צמוד לשני הקירות, האיסוף פונה לצד של ה-LOADING ZONE של הברית השנייה (90°) | בלי אוטונומי הרובוט לא יודע איפה הוא. הפינה היא מקום שקל לחזור אליו במדויק. לחיצה במקום אחר תקלקל את המיקום |
 | ברית ב-TeleOp | מגיעה מהאוטונומי, בלי לגעת בשלט. רק לאימון בלי אוטונומי: אפשר לשנות ב-INIT של ה-TeleOp (X = כחול, B = אדום) | הנעילה חייבת לדעת איזה HIVE שלנו, גם באימון בלי אוטונומי |
 | קבועים וכיול | מחלקת `Constants` לכל מערכת, ליד מחלקת הלוגיקה | הפרדה בין "מה המערכת עושה" ל"באילו מספרים"; כל מי שמכוונן פותח קובץ קטן אחד |
 | ההנעה כ-Subsystem | `Drivetrain` עוטף את `MecanumDrive` של Road Runner ולא משנה אותו; שאר הקוד מדבר רק עם `robot.drive` | אותו מבנה כמו שאר המערכות, בלי לגעת בספרייה חיצונית |
@@ -255,12 +258,12 @@ teamcode/
 |---|---|---|
 | gamepad1 | סטיק שמאלי | נסיעה Field-Centric |
 | gamepad1 | סטיק ימני (X) | סיבוב |
-| gamepad1 | options | איפוס כיוון ("קדימה" = לאן שהרובוט מסתכל עכשיו) |
+| gamepad1 | options | איפוס מיקום: **רק** כשהרובוט צמוד לפינה של ה-GARDEN שלנו והאיסוף פונה לצד של ה-LOADING ZONE של הברית השנייה |
 | gamepad1 | RB (החזקה) | איסוף: איסוף + הובלה פנימה |
 | gamepad1 | LB (החזקה) | הוצאה: איסוף + הובלה החוצה |
 | gamepad1 | RT | הפעלת השוטר (1680 ticks/s) |
 | gamepad1 | LT | עצירת השוטר |
-| gamepad1 | X | נעילה על ה-HIVE (רטט = לא רואים CELL שלנו). ביטול: הזזת הסטיק הימני לכל כיוון. נעילה מחדש רק בלחיצה נוספת |
+| gamepad1 | X | נעילה על ה-CELL הקרוב של הברית שלנו (רטט = המיקום לא ידוע וגם לא רואים CELL שלנו). ביטול: הזזת הסטיק הימני לכל כיוון. נעילה מחדש רק בלחיצה נוספת |
 | gamepad2 | LB (החזקה) | מעצור פתוח; כשעוזבים – נסגר |
 | gamepad2 | A | רמפת FLOWER למטה |
 | gamepad2 | B | רמפת FLOWER למעלה |
@@ -304,8 +307,8 @@ teamcode/
 | רמפת FLOWER | `FlowerCollectorConstants` |
 | מעצור | `BallStopperConstants` |
 | מצלמה | `VisionConstants` |
-| נעילה על ה-HIVE | `HiveLockConstants` (ב-`util/`) |
-| הנעה – TeleOp | `DrivetrainConstants` ("קדימה" של הנהג, deadband) |
+| נעילה על ה-HIVE, מיקומי ה-CELLS | `HiveLockConstants` (ב-`util/`) |
+| הנעה – TeleOp | `DrivetrainConstants` ("קדימה" של הנהג, deadband, מידות הרובוט והאיפוס בפינה) |
 | הנעה – שמות וכיווני מנועים, כיול Road Runner | `MecanumDrive.java`, `PinpointLocalizer.java` – רק הצוות מעדכן. אין להם עותק ב-`DrivetrainConstants`, כי גם תוכניות הכיול קוראות משם |
 
 ### התבנית של כל Subsystem
@@ -466,6 +469,7 @@ teamcode/
 | 2026-12-22 | מחלקת כיול (`Constants`) לכל מערכת; `RobotConstants` נשאר רק לקבועים משותפים. הערכים לא השתנו | `subsystems/*Constants.java`, `HiveLockConstants.java`, `RobotConstants.java`, כל המחלקות שמשתמשות בקבועים, `README.md`, `CLAUDE.md` |
 | 2026-12-22 | ההנעה הפכה ל-Subsystem (`Drivetrain`); הנסיעה Field-Centric עברה אליו מה-TeleOp; `stopAll` עוצר גם את הגלגלים | `Drivetrain.java`, `DrivetrainConstants.java`, `Robot.java`, `RobotConstants.java`, `MainTeleOp.java`, `MainAuto.java`, `README.md` |
 | 2026-12-22 | נעילה על ה-HIVE: `AIM_TOLERANCE_DEGREES` 1.5→2.0 ו-`AIM_MAX_POWER` 0.6→0.8 מהקוד הקודם, להקטנת הרעידה. `TURN_KD` ו-`MIN_TURN_POWER` לא הועתקו כי הם מגבירים רעידה | `HiveLockConstants.java`, `MainTeleOp.java`, `README.md` |
+| 2026-12-22 | נעילה לפי אודומטריה ל-CELL הקרוב, עם תיקון של המצלמה; איפוס מיקום בפינה של ה-GARDEN (OPTIONS); הרובוט נח כשהוא מכוון, להקטנת הרעידה | `HiveLock.java`, `HiveLockConstants.java`, `Drivetrain.java`, `DrivetrainConstants.java`, `VisionConstants.java`, `PoseStorage.java`, `MainTeleOp.java`, `MainAuto.java`, `README.md` |
 
 ---
 

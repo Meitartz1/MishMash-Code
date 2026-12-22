@@ -23,4 +23,14 @@ public class DrivetrainConstants {
 
     /** סטיק שזז פחות מזה נחשב "לא זז" (deadband) – מונע זחילה של הרובוט. */
     public static double STICK_DEADBAND = 0.1; // מהקוד של הקבוצה
+
+    // ---------- איפוס מיקום בפינה של ה-GARDEN (כפתור OPTIONS) ----------
+    /** אורך הרובוט כולל פגושים, מהאיסוף עד המשגר, באינצ'ים. */
+    public static double ROBOT_LENGTH_INCHES = 18; // TODO: למדוד! 18 הוא ערך זמני
+    /** רוחב הרובוט כולל פגושים, באינצ'ים. */
+    public static double ROBOT_WIDTH_INCHES = 18; // TODO: למדוד! 18 הוא ערך זמני
+    /** המרחק מאמצע המגרש לקיר, באינצ'ים (מגרש של 144, לפי המדריך). */
+    public static double FIELD_HALF_INCHES = 72;
+    /** הזווית בפינה: האיסוף פונה לצד של ה-LOADING ZONE של הברית השנייה. */
+    public static double CORNER_HEADING_DEGREES = 90;
 }

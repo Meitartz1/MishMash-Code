@@ -2,7 +2,6 @@ package org.firstinspires.ftc.teamcode.opmodes.teleop;
 
 import com.acmerobotics.roadrunner.InstantAction;
 import com.acmerobotics.roadrunner.Pose2d;
-import com.acmerobotics.roadrunner.Rotation2d;
 import com.acmerobotics.roadrunner.SequentialAction;
 import com.acmerobotics.roadrunner.SleepAction;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
@@ -24,13 +23,15 @@ import org.firstinspires.ftc.teamcode.util.PoseStorage;
  * gamepad1 – נהג:
  *   סטיק שמאלי        – נסיעה Field-Centric (קדימה = הרחק מהנהג, לא משנה לאן הרובוט מסתכל)
  *   סטיק ימני (X)     – סיבוב
- *   options           – איפוס כיוון: לסובב את הרובוט כך שיסתכל הרחק מהנהג, ואז ללחוץ
+ *   options           – איפוס מיקום: להצמיד את הרובוט לפינה של ה-GARDEN שלנו, כשהאיסוף פונה
+ *                       לצד של ה-LOADING ZONE של הברית השנייה, ואז ללחוץ. לא ללחוץ במקום אחר!
  *   כתף ימנית (RB)    – לחיצה ממושכת: איסוף (איסוף + הובלה פנימה)
  *   כתף שמאלית (LB)   – לחיצה ממושכת: הוצאה (איסוף + הובלה החוצה)
  *   הדק ימני (RT)     – הפעלת השוטר
  *   הדק שמאלי (LT)    – עצירת השוטר
- *   X                 – נעילה על ה-HIVE: הרובוט מסתובב ל-CELL של הברית שלנו ונשאר מכוון אליו,
- *                       גם תוך כדי נסיעה עם הסטיק השמאלי. רטט = המצלמה לא רואה CELL שלנו.
+ *   X                 – נעילה על ה-HIVE: הרובוט מסתובב ל-CELL הקרוב של הברית שלנו ונשאר מכוון
+ *                       אליו, גם תוך כדי נסיעה עם הסטיק השמאלי. לפי האודומטריה, עם תיקון של המצלמה.
+ *                       רטט = המיקום לא ידוע (לא אופס) וגם המצלמה לא רואה CELL שלנו.
  *                       ביטול: הזזת הסטיק הימני לכל כיוון. נעילה מחדש: רק בלחיצה נוספת
  *
  * gamepad2 – מפעיל:
@@ -46,12 +47,15 @@ import org.firstinspires.ftc.teamcode.util.PoseStorage;
 public class MainTeleOp extends LinearOpMode {
 
     /** מוצג ב-telemetry, כדי לוודא שהקוד שעל הרובוט הוא הקוד העדכני. לשנות בכל עדכון. */
-    private static final String CODE_VERSION = "2026-12-22 / 4";
+    private static final String CODE_VERSION = "2026-12-22 / 5";
 
     private Robot robot;
     private HiveLock hiveLock;
     private final ActionRunner actions = new ActionRunner();
     private final MatchTimer matchTimer = new MatchTimer();
+
+    /** האם יודעים איפה הרובוט: אחרי אוטונומי, או אחרי איפוס בפינה. */
+    private boolean poseKnown = false;
 
     // לבדיקת הנעילה: כמה פעמים נלחץ X (ריבוע ב-PS4), וכמה פעמים הסטיק הימני ביטל נעילה
     private int lockPresses = 0;
@@ -72,6 +76,7 @@ public class MainTeleOp extends LinearOpMode {
             telemetry.addData("גרסת קוד", CODE_VERSION);
             telemetry.addData("מצב", "מוכן – לחצו ▶");
             telemetry.addData("ברית (X=כחול, B=אדום)", PoseStorage.alliance);
+            telemetry.addData("מיקום מהאוטונומי", PoseStorage.poseKnown ? "יש" : "אין – לאפס בפינה (OPTIONS) אחרי ▶");
             telemetry.update();
         }
 
@@ -79,6 +84,8 @@ public class MainTeleOp extends LinearOpMode {
 
         // ================= START =================
         robot.start();
+        poseKnown = PoseStorage.poseKnown;
+        PoseStorage.poseKnown = false; // בפעם הבאה הרובוט כבר יהיה במקום אחר
         gamepad1.xWasPressed(); // "בולע" לחיצה שנשארה מה-INIT (בחירת ברית), כדי שלא תפעיל נעילה
         matchTimer.start();
 
@@ -100,9 +107,11 @@ public class MainTeleOp extends LinearOpMode {
 
     /** נהיגה Field-Centric עם gamepad1. */
     private void drive() {
-        // איפוס כיוון: הנהג מסובב את הרובוט כך שיסתכל הרחק ממנו, ולוחץ options
+        // איפוס מיקום: הרובוט צמוד לפינה של ה-GARDEN, ולוחצים options
         if (gamepad1.optionsWasPressed()) {
-            robot.drive.resetDriverForward();
+            robot.drive.resetPoseInGardenCorner();
+            poseKnown = true;
+            hiveLock.unlock(); // הנעילה חושבה לפי המיקום הישן
         }
 
         // בג'ויסטיק, "למעלה" הוא מספר שלילי – לכן המינוס
@@ -110,14 +119,14 @@ public class MainTeleOp extends LinearOpMode {
         double left = applyDeadband(-gamepad1.left_stick_x);
         double turn = applyDeadband(-gamepad1.right_stick_x);
 
-        Rotation2d heading = robot.drive.getHeading();
+        Pose2d pose = robot.drive.getPose();
 
         // נעילה על ה-HIVE: רק לחיצה חדשה על X (ריבוע ב-PS4) נועלת.
         // הסטיק השמאלי ממשיך להסיע כרגיל ולא מבטל.
         if (gamepad1.xWasPressed()) {
             lockPresses++;
-            if (!hiveLock.lock(PoseStorage.alliance, heading)) {
-                gamepad1.rumble(200); // המצלמה לא רואה CELL שלנו – אין על מה להינעל
+            if (!hiveLock.lock(PoseStorage.alliance, pose, poseKnown)) {
+                gamepad1.rumble(200); // לא יודעים איפה הרובוט, וגם המצלמה לא רואה CELL שלנו
             }
         }
         // כל תזוזה של הסטיק הימני, לכל כיוון, מבטלת לגמרי – עד הלחיצה הבאה על X
@@ -127,7 +136,7 @@ public class MainTeleOp extends LinearOpMode {
             lockCancels++;
         }
         if (hiveLock.isLocked()) {
-            turn = hiveLock.calculateTurn(heading, robot.drive.getHeadingVelocity());
+            turn = hiveLock.calculateTurn(pose, robot.drive.getHeadingVelocity());
         }
 
         robot.drive.driveFieldCentric(forward, left, turn);
@@ -195,8 +204,10 @@ public class MainTeleOp extends LinearOpMode {
                 pose.position.x, pose.position.y, Math.toDegrees(pose.heading.toDouble()));
         telemetry.addData("ברית", PoseStorage.alliance);
         telemetry.addData("נעילה על HIVE", hiveLock.isLocked()
-                ? hiveLock.getCell() + (hiveLock.isOnTarget() ? " – מכוון" : " – מסתובב / לא רואה")
+                ? hiveLock.getCell() + (hiveLock.isOnTarget() ? " – מכוון" : " – מסתובב")
                 : "כבויה");
+        telemetry.addData("כיוון לפי", poseKnown ? "אודומטריה + מצלמה" : "מצלמה בלבד – לאפס בפינה (OPTIONS)");
+        telemetry.addData("תיקון המצלמה", "%.1f°", hiveLock.getCorrectionDegrees());
         telemetry.addData("נעילה: לחיצות / ביטולים", "%d / %d", lockPresses, lockCancels);
         telemetry.addData("X לחוץ | סטיק ימני", "%b | x=%.2f y=%.2f",
                 gamepad1.x, gamepad1.right_stick_x, gamepad1.right_stick_y);
