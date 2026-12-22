@@ -53,6 +53,17 @@
 6. **לתעד ב-README.** כל שינוי משמעותי מעדכן את המסמך הזה (מצב נוכחי, החלטות, יומן שינויים) באותו PR עם הקוד.
 7. **אפיון משותף.** את מה שיהיה בתכנה ואת הארכיטקטורה מגדירים יחד עם המנטור והתלמידים – Claude מציע ומנמק, הצוות מחליט.
 8. **שפה.** הסברים ותיעוד – בעברית. שמות קבצים, מחלקות, משתנים ופקודות – באנגלית.
+9. **לא נוגעים בספריות חיצוניות – בשום אופן.** Claude משנה רק את המחלקות שלנו. אם נראה שהפתרון דורש שינוי בקובץ חיצוני, Claude עוצר, מסביר את הבעיה ומחפש פתרון בתוך המחלקות שלנו.
+
+   | מותר לשנות (שלנו) | אסור לשנות (חיצוני) |
+   |---|---|
+   | `Robot.java`, `RobotConstants.java` | Road Runner: `MecanumDrive.java`, `TankDrive.java`, `Localizer.java`, `Drawing.java`, כל קובצי `*Localizer.java` |
+   | `subsystems/` | Road Runner: התיקיות `messages/` ו-`tuning/` |
+   | `opmodes/` | ה-SDK של FTC: כל התיקייה `FtcRobotController/` |
+   | `util/` | הגדרות הבנייה וגרסאות הספריות: קובצי `*.gradle`, `gradle/`, `libs/`, `TeamCode/lib/` |
+   | `README.md`, `CLAUDE.md` | |
+
+   ערכי הכיול של Road Runner וה-Pinpoint (`PARAMS`, שמות וכיווני מנועי ההנעה) נמצאים בתוך הקבצים החיצוניים. לכן רק הצוות מעדכן אותם, ידנית, אחרי כיול.
 
 ---
 
@@ -427,6 +438,7 @@ teamcode/
 | 2026-12-21 | נעילה על ה-HIVE ב-TeleOp (gamepad1 X) ובחירת ברית ב-INIT של ה-TeleOp | `HiveLock.java`, `Vision.java`, `MainTeleOp.java`, `Robot.java`, `RobotConstants.java`, `README.md` |
 | 2026-12-21 | האוטונומיים הופרדו לתוכניות לפי ברית ומסלול, בלי שימוש בשלט אחרי INIT; הברית נשמרת ל-TeleOp מיד אחרי ▶ | `MainAuto.java`, `RedAutos.java`, `BlueAutos.java`, `README.md` |
 | 2026-12-22 | נעילה על ה-HIVE: ביטול בכל תזוזה של הסטיק הימני, התעלמות מלחיצה שנשארה מה-INIT, ו-telemetry לבדיקה (גרסת קוד, לחיצות, ביטולים) | `MainTeleOp.java`, `README.md` |
+| 2026-12-22 | כלל חדש: Claude לא משנה ספריות חיצוניות (Road Runner, FTC SDK, Gradle), רק את המחלקות שלנו | `README.md`, `CLAUDE.md` |
 
 ---
 
