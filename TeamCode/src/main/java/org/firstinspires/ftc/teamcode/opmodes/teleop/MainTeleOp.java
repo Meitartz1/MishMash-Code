@@ -2,16 +2,14 @@ package org.firstinspires.ftc.teamcode.opmodes.teleop;
 
 import com.acmerobotics.roadrunner.InstantAction;
 import com.acmerobotics.roadrunner.Pose2d;
-import com.acmerobotics.roadrunner.PoseVelocity2d;
 import com.acmerobotics.roadrunner.Rotation2d;
 import com.acmerobotics.roadrunner.SequentialAction;
 import com.acmerobotics.roadrunner.SleepAction;
-import com.acmerobotics.roadrunner.Vector2d;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
 import org.firstinspires.ftc.teamcode.Robot;
-import org.firstinspires.ftc.teamcode.RobotConstants;
+import org.firstinspires.ftc.teamcode.subsystems.DrivetrainConstants;
 import org.firstinspires.ftc.teamcode.subsystems.ShooterConstants;
 import org.firstinspires.ftc.teamcode.util.ActionRunner;
 import org.firstinspires.ftc.teamcode.util.Alliance;
@@ -47,23 +45,13 @@ import org.firstinspires.ftc.teamcode.util.PoseStorage;
 @TeleOp(name = "Main TeleOp", group = "MishMash")
 public class MainTeleOp extends LinearOpMode {
 
-    /**
-     * הכיוון (ברדיאנים, במערכת הצירים של Road Runner) ש"קדימה" של הנהג מצביע אליו.
-     * 90° – כמו בקוד הקודם של הקבוצה, לשתי הבריתות.
-     * (המסלולים האוטונומיים כתובים באותה מערכת צירים לשתי הבריתות – ראו MainAuto.)
-     */
-    public static double DRIVER_FORWARD_HEADING = Math.toRadians(90);
-
     /** מוצג ב-telemetry, כדי לוודא שהקוד שעל הרובוט הוא הקוד העדכני. לשנות בכל עדכון. */
-    private static final String CODE_VERSION = "2026-12-22 / 2";
+    private static final String CODE_VERSION = "2026-12-22 / 3";
 
     private Robot robot;
     private HiveLock hiveLock;
     private final ActionRunner actions = new ActionRunner();
     private final MatchTimer matchTimer = new MatchTimer();
-
-    /** הכיוון ש"קדימה" של הנהג מצביע אליו, ביחס למגרש. משתנה כשלוחצים options. */
-    private double driverForwardHeading = DRIVER_FORWARD_HEADING;
 
     // לבדיקת הנעילה: כמה פעמים נלחץ X (ריבוע ב-PS4), וכמה פעמים הסטיק הימני ביטל נעילה
     private int lockPresses = 0;
@@ -114,7 +102,7 @@ public class MainTeleOp extends LinearOpMode {
     private void drive() {
         // איפוס כיוון: הנהג מסובב את הרובוט כך שיסתכל הרחק ממנו, ולוחץ options
         if (gamepad1.optionsWasPressed()) {
-            driverForwardHeading = robot.drive.localizer.getPose().heading.toDouble();
+            robot.drive.resetDriverForward();
         }
 
         // בג'ויסטיק, "למעלה" הוא מספר שלילי – לכן המינוס
@@ -122,12 +110,7 @@ public class MainTeleOp extends LinearOpMode {
         double left = applyDeadband(-gamepad1.left_stick_x);
         double turn = applyDeadband(-gamepad1.right_stick_x);
 
-        // Field-Centric: מסובבים את הכיוון שהנהג ביקש בזווית שבין "קדימה של הנהג" ל"קדימה של הרובוט".
-        // כך "קדימה" בסטיק תמיד מרחיק את הרובוט מהנהג.
-        Rotation2d heading = robot.drive.localizer.getPose().heading;
-        double robotHeading = heading.toDouble();
-        Vector2d driverInput = new Vector2d(forward, left);
-        Vector2d robotInput = Rotation2d.exp(driverForwardHeading - robotHeading).times(driverInput);
+        Rotation2d heading = robot.drive.getHeading();
 
         // נעילה על ה-HIVE: רק לחיצה חדשה על X (ריבוע ב-PS4) נועלת.
         // הסטיק השמאלי ממשיך להסיע כרגיל ולא מבטל.
@@ -144,10 +127,10 @@ public class MainTeleOp extends LinearOpMode {
             lockCancels++;
         }
         if (hiveLock.isLocked()) {
-            turn = hiveLock.calculateTurn(heading, robot.getHeadingVelocity());
+            turn = hiveLock.calculateTurn(heading, robot.drive.getHeadingVelocity());
         }
 
-        robot.drive.setDrivePowers(new PoseVelocity2d(robotInput, turn));
+        robot.drive.driveFieldCentric(forward, left, turn);
     }
 
     /** gamepad1: איסוף והשוטר. */
@@ -200,11 +183,11 @@ public class MainTeleOp extends LinearOpMode {
 
     /** מחזיר 0 אם הסטיק כמעט במרכז – כדי שהרובוט לא יזחל לבד. */
     private double applyDeadband(double value) {
-        return Math.abs(value) > RobotConstants.STICK_DEADBAND ? value : 0.0;
+        return Math.abs(value) > DrivetrainConstants.STICK_DEADBAND ? value : 0.0;
     }
 
     private void showTelemetry() {
-        Pose2d pose = robot.drive.localizer.getPose();
+        Pose2d pose = robot.drive.getPose();
         telemetry.addData("גרסת קוד", CODE_VERSION);
         telemetry.addData("זמן שנותר", "%.0f", matchTimer.secondsLeft());
         telemetry.addData("FLOWER פתוח (דקה אחרונה)", matchTimer.isFlowerUnlocked());
