@@ -91,6 +91,16 @@ public class HiveLock {
         return Math.hypot(cellX(cell) - pose.position.x, HiveLockConstants.CELL_Y_INCHES - pose.position.y);
     }
 
+    /**
+     * המרחק באינצ'ים ממיקום כלשהו ל-CELL הקרוב של הברית שלנו, בלי קשר לנעילה. בשימוש באוטונומי.
+     * static = שייך למחלקה ולא לאובייקט, ולכן קוראים לו בלי ליצור HiveLock.
+     */
+    public static double distanceToNearestCell(Pose2d pose) {
+        // שני ה-CELLS באותו מרחק מהאמצע, אחד בכל צד. abs מתייחס לשני הצדדים אותו דבר.
+        return Math.hypot(HiveLockConstants.CELL_X_INCHES - Math.abs(pose.position.x),
+                HiveLockConstants.CELL_Y_INCHES - pose.position.y);
+    }
+
     /** בכמה מעלות המצלמה מתקנת את האודומטריה. גדול = המיקום סטה, כדאי לאפס בפינה. */
     public double getCorrectionDegrees() {
         return correctionDegrees;

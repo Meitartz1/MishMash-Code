@@ -2,6 +2,7 @@ package org.firstinspires.ftc.teamcode.opmodes.auto;
 
 import com.acmerobotics.roadrunner.AccelConstraint;
 import com.acmerobotics.roadrunner.Action;
+import com.acmerobotics.roadrunner.InstantAction;
 import com.acmerobotics.roadrunner.Pose2d;
 import com.acmerobotics.roadrunner.ProfileAccelConstraint;
 import com.acmerobotics.roadrunner.SequentialAction;
@@ -14,10 +15,10 @@ import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.teamcode.Robot;
-import org.firstinspires.ftc.teamcode.RobotConstants;
 import org.firstinspires.ftc.teamcode.subsystems.intake.IntakeConstants;
 import org.firstinspires.ftc.teamcode.subsystems.vision.Vision;
 import org.firstinspires.ftc.teamcode.util.Alliance;
+import org.firstinspires.ftc.teamcode.util.HiveLock;
 import org.firstinspires.ftc.teamcode.util.IfAction;
 import org.firstinspires.ftc.teamcode.util.PoseStorage;
 import org.firstinspires.ftc.teamcode.util.WaitUntilAction;
@@ -208,15 +209,16 @@ public abstract class MainAuto extends LinearOpMode {
                 .build();
 
         Action pathA = new SequentialAction(
-                robot.shootAction(SHOT_FEED_TIME),
+                shoot(SHOT_FEED_TIME),
                 robot.collectAction(),          // ממשיכים לאסוף – גם מה-FLOWER
                 robot.flower.downAction(),
+                prepareShot(secondShootPoseA),
                 toCloseFlower,
                 closeFlowerExit,
                 closeFlowerEnter,
                 closeFlowerToShoot,
                 robot.flower.upAction(),
-                robot.shootAction(SHOT_FEED_TIME),
+                shoot(SHOT_FEED_TIME),
                 parkFrom(secondShootPoseA)
         );
 
@@ -241,21 +243,24 @@ public abstract class MainAuto extends LinearOpMode {
                 .build();
 
         Action pathB = new SequentialAction(
+                prepareShot(turnShootPose),
                 toFarSide,
                 robot.flower.downAction(),
-                robot.shootAction(SHOT_FEED_TIME),
+                shoot(SHOT_FEED_TIME),
                 robot.collectAction(),
+                prepareShot(secondShootPoseB),
                 toFarFlower,
                 farFlowerToShoot,
                 robot.flower.upAction(),
-                robot.shootAction(LAST_SHOT_FEED_TIME),
+                shoot(LAST_SHOT_FEED_TIME),
                 parkFrom(secondShootPoseB)
         );
 
         return new SequentialAction(
-                robot.shooter.spinUpAction(RobotConstants.AUTO_TWO_TIP_SHOOTER_VELOCITY),
+                prepareShot(shootPose),
                 toShoot,
-                robot.shootAction(FIRST_SHOT_FEED_TIME),
+                shoot(FIRST_SHOT_FEED_TIME),
+                prepareShot(hiveCheckPose),     // המהירות לירי הבא, אם נבחר מסלול A
                 robot.collectAction(),          // אוספים בדרך ל-GARDEN
                 toGarden,
                 gardenExit,
@@ -312,7 +317,7 @@ public abstract class MainAuto extends LinearOpMode {
                 .build();
 
         Action pathA = new SequentialAction(
-                robot.shootAction(SHOT_FEED_TIME),
+                shoot(SHOT_FEED_TIME),
                 robot.collectAction(),          // ממשיכים לאסוף – גם מה-FLOWER
                 robot.flower.downAction(),
                 toCloseFlower,
@@ -341,21 +346,24 @@ public abstract class MainAuto extends LinearOpMode {
                 .build();
 
         Action pathB = new SequentialAction(
+                prepareShot(turnShootPose),
                 toFarSide,
                 robot.flower.downAction(),
-                robot.shootAction(SHOT_FEED_TIME),
+                shoot(SHOT_FEED_TIME),
                 robot.collectAction(),
+                prepareShot(secondShootPoseB),
                 toFarFlower,
                 farFlowerToShoot,
                 robot.flower.upAction(),
-                robot.shootAction(SHOT_FEED_TIME),
+                shoot(SHOT_FEED_TIME),
                 parkFrom(secondShootPoseB)
         );
 
         return new SequentialAction(
-                robot.shooter.spinUpAction(RobotConstants.AUTO_ONE_TIP_SHOOTER_VELOCITY),
+                prepareShot(shootPose),
                 toShoot,
-                robot.shootAction(FIRST_SHOT_FEED_TIME),
+                shoot(FIRST_SHOT_FEED_TIME),
+                prepareShot(hiveCheckPose),     // המהירות לירי הבא, אם נבחר מסלול A
                 robot.collectAction(),
                 toGarden,
                 gardenExit,
@@ -391,9 +399,9 @@ public abstract class MainAuto extends LinearOpMode {
                                 || autoTimer.seconds() > PARTNER_TIMEOUT,
                         30.0),
                 // השוטר מתחיל להסתובב בזמן שה-HIVE מתייצב – כך הוא מוכן כשמגיע זמן הירי
-                robot.shooter.spinUpAction(RobotConstants.AUTO_WAIT_FOR_PARTNER_SHOOTER_VELOCITY),
+                prepareShot(shootPose),
                 new SleepAction(HIVE_SETTLE_TIME),
-                robot.shootAction(LAST_SHOT_FEED_TIME),
+                shoot(LAST_SHOT_FEED_TIME),
                 toPark
         );
     }
@@ -410,6 +418,30 @@ public abstract class MainAuto extends LinearOpMode {
     // =====================================================================
     // עזרים
     // =====================================================================
+
+    /**
+     * מכין את השוטר לירי הבא: מסובב אותו כבר עכשיו למהירות שמתאימה לנקודה שממנה נירה.
+     * קוראים לזה לפני הנסיעה לנקודה, כדי שהשוטר יגיע למהירות בדרך ולא נבזבז זמן.
+     *
+     * @param shotPose הנקודה שממנה נירה (לא המיקום הנוכחי)
+     */
+    private Action prepareShot(Pose2d shotPose) {
+        return new InstantAction(() -> robot.shooter.spinUpForDistance(HiveLock.distanceToNearestCell(shotPose)));
+    }
+
+    /**
+     * ירי מהמקום שבו הרובוט נמצא:
+     *   1. מתאימים את המהירות למרחק האמיתי (הרובוט לא תמיד עוצר בדיוק בנקודה שתכננו).
+     *   2. shootAction מחכה שהשוטר יגיע למהירות, ורק אז פותח את המעצור ויורה.
+     *      אם הוא לא מגיע תוך SHOOTER_SPINUP_TIMEOUT_SEC שניות – יורים בכל זאת, כדי לא להיתקע.
+     */
+    private Action shoot(double feedTimeSec) {
+        return new SequentialAction(
+                new InstantAction(() -> robot.shooter.spinUpForDistance(
+                        HiveLock.distanceToNearestCell(robot.drive.getPose()))),
+                robot.shootAction(feedTimeSec)
+        );
+    }
 
     /** חנייה ב-LOADING ZONE מנקודת הירי השנייה. */
     private Action parkFrom(Pose2d from) {

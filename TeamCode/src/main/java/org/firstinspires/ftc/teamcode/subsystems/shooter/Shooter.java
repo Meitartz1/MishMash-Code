@@ -108,6 +108,11 @@ public class Shooter {
         }
     }
 
+    /** מפעיל את השוטר במהירות שמתאימה למרחק מה-HIVE, לפי SHOT_TABLE. */
+    public void spinUpForDistance(double distanceInches) {
+        spinUp(shotTable.get(distanceInches));
+    }
+
     /**
      * מסובב את ה-flywheel אחורה בכוח מלא – לשחרור כדור תקוע.
      * נשאר במצב הזה עד שקוראים ל-stop() או ל-spinUp().
