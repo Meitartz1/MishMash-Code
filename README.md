@@ -88,7 +88,7 @@
 - [ ] **למדוד את הרובוט כולל פגושים** ולעדכן `ROBOT_LENGTH_INCHES` ו-`ROBOT_WIDTH_INCHES` ב-`DrivetrainConstants` (כרגע 18 על 18 זמני). בלי זה האיפוס בפינה לא מדויק
 - [ ] TeleOp: הצוות דיווח שהנעילה לפי אודומטריה והאיפוס עובדים טוב. נשאר לבדוק את OPTIONS (כיוון בלבד) ו-SHARE (איפוס כללי)
 - [ ] TeleOp: הנעילה מכוונת ל-CELL **הקרוב**, גם אם הוא לא זה שפונה למעלה. להחליט אם זה מתאים למשחק
-- [ ] **למלא את `SHOT_TABLE`** ב-`ShooterConstants` עם התוכנית `Shooter Table Tuner` (כרגע הכול 1680, כלומר המהירות לא משתנה עם המרחק). למדוד קודם את הרובוט, כי המרחק תלוי באיפוס בפינה
+- [ ] `SHOT_TABLE` מולאה ב-4 מדידות (27.6 עד 58.1 אינץ'). לבדוק שוב את 27.6, שיצאה מהירה יותר מ-35.3, ולהוסיף מדידות בין 41 ל-58 ומעבר ל-58. אם מידות הרובוט ב-`DrivetrainConstants` ישתנו, למדוד מחדש
 
 ---
 
@@ -506,6 +506,7 @@ subsystems/lift/          ← שם התיקייה באותיות קטנות, ב�
 | 2026-12-23 | תיקייה לכל מערכת ב-`subsystems/`, ובה הלוגיקה והקבועים. הלוגיקה והערכים לא השתנו | `subsystems/*/`, `Robot.java`, `HiveLock.java`, `MainTeleOp.java`, `MainAuto.java`, `README.md`, `CLAUDE.md` |
 | 2026-12-23 | לבקשת הצוות: כל קובצי Road Runner עברו לתיקייה `roadrunner/`. בקבצים האלה השתנו רק שורות `package` ו-`import`, והכיול זהה | `roadrunner/*`, `Drivetrain.java`, `MainTeleOp.java`, `README.md`, `CLAUDE.md` |
 | 2026-12-23 | מהירות השוטר לפי המרחק מה-HIVE (אינטרפולציה) בזמן נעילה, ותוכנית מדידה `Shooter Table Tuner` | `InterpolationTable.java`, `ShooterTableTuner.java`, `Shooter.java`, `ShooterConstants.java`, `HiveLock.java`, `MainTeleOp.java`, `README.md` |
+| 2026-12-23 | מילוי `SHOT_TABLE` במדידות מהרובוט | `ShooterConstants.java`, `MainTeleOp.java`, `README.md` |
 
 ---
 
