@@ -3,7 +3,7 @@ package org.firstinspires.ftc.teamcode.util;
 import com.acmerobotics.roadrunner.Pose2d;
 import com.acmerobotics.roadrunner.Rotation2d;
 
-import org.firstinspires.ftc.teamcode.subsystems.Vision;
+import org.firstinspires.ftc.teamcode.subsystems.vision.Vision;
 
 /**
  * נעילה על ה-HIVE: מחשב כמה לסובב את הרובוט כדי שהשוטר יפנה ל-CELL.

@@ -23,7 +23,7 @@
 8. **הקוד הקודם של הקבוצה** (`MishMash-12016/Biobuzz-2027Base`): לוקחים ממנו **רק ערכים יבשים** – שמות ב-config, מקדמי PIDF, כיולי Road Runner / Pinpoint / מצלמה, מיקומי סרבו וכיוונים. **אף פעם לא לוגיקה** – כל הלוגיקה נכתבת מחדש לפי הארכיטקטורה ב-README.
 9. **חוקי המשחק:** לפני כתיבת קוד למנגנון, בדוק את סעיף 5 ב-README. במיוחד: אין פקודות למנועים או לסרבואים ב-`init` של TeleOp (G403).
 10. **אל תיגע בספריות חיצוניות, בשום אופן.** שנה רק את המחלקות שלנו: `Robot.java`, `RobotConstants.java`, `subsystems/`, `opmodes/`, `util/` (וגם `README.md` ו-`CLAUDE.md`).
-    - **אסור לשנות:** קובצי Road Runner (`MecanumDrive.java`, `TankDrive.java`, `Localizer.java`, `Drawing.java`, כל `*Localizer.java`, `messages/`, `tuning/`), התיקייה `FtcRobotController/`, קובצי `*.gradle`, `gradle/`, `libs/` ו-`TeamCode/lib/`.
+    - **אסור לשנות:** כל התיקייה `roadrunner/` (קובצי Road Runner, כולל `messages/` ו-`tuning/`), התיקייה `FtcRobotController/`, קובצי `*.gradle`, `gradle/`, `libs/` ו-`TeamCode/lib/`.
     - זה כולל גם ערכי כיול (`PARAMS`) ושמות וכיווני מנועים בקבצים האלה: הצוות מעדכן אותם ידנית.
     - אם נראה שהפתרון דורש שינוי שם – עצור, הסבר את הבעיה והצע פתרון בתוך המחלקות שלנו.
-11. **מחלקת כיול לכל מערכת:** כל מספר, שם ב-config וכיוון נמצאים במחלקת ה-`Constants` של המערכת (`Intake` → `IntakeConstants`), ולא בתוך הלוגיקה. מערכת חדשה מקבלת מיד מחלקה כזו. `RobotConstants` – רק למה שלא שייך למערכת אחת.
+11. **מחלקת כיול לכל מערכת:** כל מספר, שם ב-config וכיוון נמצאים במחלקת ה-`Constants` של המערכת (`Intake` → `IntakeConstants`), ולא בתוך הלוגיקה. שתי המחלקות נמצאות בתיקייה של המערכת, בשם באותיות קטנות (`subsystems/intake/`). מערכת חדשה מקבלת מיד תיקייה כזו. `RobotConstants` – רק למה שלא שייך למערכת אחת.

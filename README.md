@@ -57,10 +57,9 @@
 
    | מותר לשנות (שלנו) | אסור לשנות (חיצוני) |
    |---|---|
-   | `Robot.java`, `RobotConstants.java` | Road Runner: `MecanumDrive.java`, `TankDrive.java`, `Localizer.java`, `Drawing.java`, כל קובצי `*Localizer.java` |
-   | `subsystems/` | Road Runner: התיקיות `messages/` ו-`tuning/` |
-   | `opmodes/` | ה-SDK של FTC: כל התיקייה `FtcRobotController/` |
-   | `util/` | הגדרות הבנייה וגרסאות הספריות: קובצי `*.gradle`, `gradle/`, `libs/`, `TeamCode/lib/` |
+   | `Robot.java`, `RobotConstants.java` | Road Runner: כל התיקייה `roadrunner/`, כולל `messages/` ו-`tuning/` |
+   | `subsystems/` | ה-SDK של FTC: כל התיקייה `FtcRobotController/` |
+   | `opmodes/`, `util/` | הגדרות הבנייה וגרסאות הספריות: קובצי `*.gradle`, `gradle/`, `libs/`, `TeamCode/lib/` |
    | `README.md`, `CLAUDE.md` | |
 
    ערכי הכיול של Road Runner וה-Pinpoint (`PARAMS`, שמות וכיווני מנועי ההנעה) נמצאים בתוך הקבצים החיצוניים. לכן רק הצוות מעדכן אותם, ידנית, אחרי כיול.
@@ -75,7 +74,7 @@
 
 **הצעד הבא:**
 1. להוריד את הקוד לרובוט ולבדוק כל מנגנון בנפרד ב-TeleOp, בזהירות.
-2. לבדוק שהמיקום מה-Pinpoint נכון (`tuning` → `LocalizationTest`).
+2. לבדוק שהמיקום מה-Pinpoint נכון (`roadrunner/tuning` → `LocalizationTest`).
 3. לכוונן ערכים ב-FTC Dashboard לפי הצורך.
 
 ### שאלות פתוחות
@@ -120,7 +119,7 @@
 | נעילה על ה-HIVE | X מכוון ל-CELL הקרוב של הברית לפי האודומטריה, והמצלמה מתקנת בעדינות את הסטייה כשרואים תגים. אם המיקום לא ידוע – לפי המצלמה בלבד. ב-1° הרובוט מפסיק לתקן, ומתחיל שוב רק מעל 2°. הסטיק הימני מבטל, והנסיעה נשארת פעילה | האודומטריה עובדת גם בלי לראות תגים אבל סוטה עם הזמן; המצלמה מדויקת אבל רועשת. האזור שבו לא מתקנים מונע רעידה. המשגר והמצלמה פונים שניהם לאחור |
 | איפוס ב-TeleOp | OPTIONS קובע רק את "קדימה" של הנהג, מכל מקום. SHARE קובע מיקום, זווית ו"קדימה" יחד, ורק בפינה של ה-GARDEN שלנו: צמוד לשני הקירות, האיסוף פונה לצד של ה-LOADING ZONE של הברית השנייה (90°) | תיקון כיוון נהיגה צריך להיות אפשרי מכל מקום, בלי לקלקל את המיקום. הפינה היא מקום שקל לחזור אליו במדויק |
 | ברית ב-TeleOp | מגיעה מהאוטונומי, בלי לגעת בשלט. רק לאימון בלי אוטונומי: אפשר לשנות ב-INIT של ה-TeleOp (X = כחול, B = אדום) | הנעילה חייבת לדעת איזה HIVE שלנו, גם באימון בלי אוטונומי |
-| קבועים וכיול | מחלקת `Constants` לכל מערכת, ליד מחלקת הלוגיקה | הפרדה בין "מה המערכת עושה" ל"באילו מספרים"; כל מי שמכוונן פותח קובץ קטן אחד |
+| קבועים וכיול | תיקייה לכל מערכת, ובה מחלקת הלוגיקה ומחלקת ה-`Constants` | הפרדה בין "מה המערכת עושה" ל"באילו מספרים"; כל מי שמכוונן פותח קובץ קטן אחד |
 | ההנעה כ-Subsystem | `Drivetrain` עוטף את `MecanumDrive` של Road Runner ולא משנה אותו; שאר הקוד מדבר רק עם `robot.drive` | אותו מבנה כמו שאר המערכות, בלי לגעת בספרייה חיצונית |
 | זיהוי לחיצות | `gamepad.aWasPressed()` וכו' – מובנה ב-SDK | אין צורך במחלקה משלנו |
 | הערות בקוד | עברית | התלמידים חדשים בתכנות |
@@ -218,22 +217,40 @@
 
 ```
 teamcode/
-├── MecanumDrive.java, PinpointLocalizer.java, Localizer.java, Drawing.java,
-│   messages/, tuning/                 ← Road Runner (מה-quickstart, כמעט בלי שינוי)
-├── TankDrive.java, OTOSLocalizer.java, *DeadWheelLocalizer.java
-│                                      ← Road Runner – לא בשימוש, נשארים כי tuning צריך אותם
+├── roadrunner/             ← כל קובצי Road Runner (מה-quickstart). רק הצוות מעדכן, אחרי כיול
+│   ├── MecanumDrive.java             הנעה ומסלולים, שמות וכיווני המנועים, PARAMS
+│   ├── PinpointLocalizer.java        מיקום מה-Pinpoint
+│   ├── Localizer.java, Drawing.java
+│   ├── TankDrive.java, OTOSLocalizer.java, *DeadWheelLocalizer.java
+│   │                                 לא בשימוש, נשארים כי tuning צריך אותם
+│   ├── messages/
+│   └── tuning/                       תוכניות הכיול
 │
 ├── Robot.java              ← "הרובוט": מחזיק את כל תתי-המערכות + רצף הירי
 ├── RobotConstants.java     ← רק קבועים שלא שייכים למערכת אחת (רצף ירי, אוטונומי)
 │
-├── subsystems/             ← לכל מנגנון שתי מחלקות: לוגיקה + Constants (כיול וקבועים)
-│   ├── Drivetrain.java + DrivetrainConstants.java            הנעה: עוטף את MecanumDrive של Road Runner
-│   ├── Intake.java + IntakeConstants.java                    מנוע איסוף
-│   ├── Transfer.java + TransferConstants.java                מנוע הובלה
-│   ├── Shooter.java + ShooterConstants.java                  flywheel, 2 מנועים, בקרת מהירות
-│   ├── FlowerCollector.java + FlowerCollectorConstants.java  סרבו רמפה ל-FLOWER
-│   ├── BallStopper.java + BallStopperConstants.java          סרבו מעצור
-│   └── Vision.java + VisionConstants.java                    Limelight + AprilTags של ה-HIVE
+├── subsystems/             ← תיקייה לכל מערכת, ובה שתי מחלקות: לוגיקה + Constants (כיול וקבועים)
+│   ├── drivetrain/       ← הנעה: עוטף את MecanumDrive של Road Runner
+│   │   ├── Drivetrain.java
+│   │   └── DrivetrainConstants.java
+│   ├── intake/           ← מנוע איסוף
+│   │   ├── Intake.java
+│   │   └── IntakeConstants.java
+│   ├── transfer/         ← מנוע הובלה
+│   │   ├── Transfer.java
+│   │   └── TransferConstants.java
+│   ├── shooter/          ← flywheel, 2 מנועים, בקרת מהירות
+│   │   ├── Shooter.java
+│   │   └── ShooterConstants.java
+│   ├── flowercollector/  ← סרבו רמפה ל-FLOWER
+│   │   ├── FlowerCollector.java
+│   │   └── FlowerCollectorConstants.java
+│   ├── ballstopper/      ← סרבו מעצור
+│   │   ├── BallStopper.java
+│   │   └── BallStopperConstants.java
+│   └── vision/           ← Limelight + AprilTags של ה-HIVE
+│       ├── Vision.java
+│       └── VisionConstants.java
 │
 ├── opmodes/
 │   ├── teleop/MainTeleOp.java   TeleOp, Field-Centric, שני נהגים, כפתורים כמו בקוד הקודם
@@ -298,7 +315,17 @@ teamcode/
 - **`IntakeConstants.java`** – הנתונים: שמות ב-config, כיוונים, עוצמות, מיקומים, PIDF וזמנים.
 
 כדי לכוונן פותחים רק את קובץ ה-`Constants`. ב-Dashboard כל מערכת מופיעה בנפרד, בשם המחלקה.
-מערכת חדשה מקבלת מיד מחלקת `Constants` משלה, ולא כותבים מספרים בתוך הלוגיקה.
+
+**מערכת חדשה** (לדוגמה `Lift`) מקבלת תיקייה משלה, ובה שתי המחלקות:
+
+```
+subsystems/lift/          ← שם התיקייה באותיות קטנות, בלי רווחים
+├── Lift.java             ← הלוגיקה
+└── LiftConstants.java    ← הקבועים
+```
+
+השורה הראשונה בשני הקבצים: `package org.firstinspires.ftc.teamcode.subsystems.lift;`
+לא כותבים מספרים בתוך הלוגיקה.
 
 | מערכת | מחלקת הכיול |
 |---|---|
@@ -416,7 +443,7 @@ teamcode/
 
 ### לפני הנסיעה הראשונה – כיול Road Runner
 
-לפי [המדריך הרשמי של Road Runner](https://rr.brott.dev/docs/v1-0/tuning/), עם ה-OpModes שבתיקייה `tuning`.
+לפי [המדריך הרשמי של Road Runner](https://rr.brott.dev/docs/v1-0/tuning/), עם ה-OpModes שבתיקייה `roadrunner/tuning`.
 הערכים נכנסים ל-`MecanumDrive.java` (`PARAMS`) ול-`PinpointLocalizer.java` (`PARAMS`).
 
 ---
@@ -472,6 +499,8 @@ teamcode/
 | 2026-12-22 | נעילה על ה-HIVE: `AIM_TOLERANCE_DEGREES` 1.5→2.0 ו-`AIM_MAX_POWER` 0.6→0.8 מהקוד הקודם, להקטנת הרעידה. `TURN_KD` ו-`MIN_TURN_POWER` לא הועתקו כי הם מגבירים רעידה | `HiveLockConstants.java`, `MainTeleOp.java`, `README.md` |
 | 2026-12-22 | נעילה לפי אודומטריה ל-CELL הקרוב, עם תיקון של המצלמה; איפוס מיקום בפינה של ה-GARDEN (OPTIONS); הרובוט נח כשהוא מכוון, להקטנת הרעידה | `HiveLock.java`, `HiveLockConstants.java`, `Drivetrain.java`, `DrivetrainConstants.java`, `VisionConstants.java`, `PoseStorage.java`, `MainTeleOp.java`, `MainAuto.java`, `README.md` |
 | 2026-12-22 | OPTIONS חזר לאפס רק את הכיוון; האיפוס הכללי בפינה עבר ל-SHARE | `MainTeleOp.java`, `Drivetrain.java`, `DrivetrainConstants.java`, `README.md` |
+| 2026-12-23 | תיקייה לכל מערכת ב-`subsystems/`, ובה הלוגיקה והקבועים. הלוגיקה והערכים לא השתנו | `subsystems/*/`, `Robot.java`, `HiveLock.java`, `MainTeleOp.java`, `MainAuto.java`, `README.md`, `CLAUDE.md` |
+| 2026-12-23 | לבקשת הצוות: כל קובצי Road Runner עברו לתיקייה `roadrunner/`. בקבצים האלה השתנו רק שורות `package` ו-`import`, והכיול זהה | `roadrunner/*`, `Drivetrain.java`, `MainTeleOp.java`, `README.md`, `CLAUDE.md` |
 
 ---
 
