@@ -57,10 +57,9 @@
 
    | מותר לשנות (שלנו) | אסור לשנות (חיצוני) |
    |---|---|
-   | `Robot.java`, `RobotConstants.java` | Road Runner: `MecanumDrive.java`, `TankDrive.java`, `Localizer.java`, `Drawing.java`, כל קובצי `*Localizer.java` |
-   | `subsystems/` | Road Runner: התיקיות `messages/` ו-`tuning/` |
-   | `opmodes/` | ה-SDK של FTC: כל התיקייה `FtcRobotController/` |
-   | `util/` | הגדרות הבנייה וגרסאות הספריות: קובצי `*.gradle`, `gradle/`, `libs/`, `TeamCode/lib/` |
+   | `Robot.java`, `RobotConstants.java` | Road Runner: כל התיקייה `roadrunner/`, כולל `messages/` ו-`tuning/` |
+   | `subsystems/` | ה-SDK של FTC: כל התיקייה `FtcRobotController/` |
+   | `opmodes/`, `util/` | הגדרות הבנייה וגרסאות הספריות: קובצי `*.gradle`, `gradle/`, `libs/`, `TeamCode/lib/` |
    | `README.md`, `CLAUDE.md` | |
 
    ערכי הכיול של Road Runner וה-Pinpoint (`PARAMS`, שמות וכיווני מנועי ההנעה) נמצאים בתוך הקבצים החיצוניים. לכן רק הצוות מעדכן אותם, ידנית, אחרי כיול.
@@ -75,7 +74,7 @@
 
 **הצעד הבא:**
 1. להוריד את הקוד לרובוט ולבדוק כל מנגנון בנפרד ב-TeleOp, בזהירות.
-2. לבדוק שהמיקום מה-Pinpoint נכון (`tuning` → `LocalizationTest`).
+2. לבדוק שהמיקום מה-Pinpoint נכון (`roadrunner/tuning` → `LocalizationTest`).
 3. לכוונן ערכים ב-FTC Dashboard לפי הצורך.
 
 ### שאלות פתוחות
@@ -218,10 +217,14 @@
 
 ```
 teamcode/
-├── MecanumDrive.java, PinpointLocalizer.java, Localizer.java, Drawing.java,
-│   messages/, tuning/                 ← Road Runner (מה-quickstart, כמעט בלי שינוי)
-├── TankDrive.java, OTOSLocalizer.java, *DeadWheelLocalizer.java
-│                                      ← Road Runner – לא בשימוש, נשארים כי tuning צריך אותם
+├── roadrunner/             ← כל קובצי Road Runner (מה-quickstart). רק הצוות מעדכן, אחרי כיול
+│   ├── MecanumDrive.java             הנעה ומסלולים, שמות וכיווני המנועים, PARAMS
+│   ├── PinpointLocalizer.java        מיקום מה-Pinpoint
+│   ├── Localizer.java, Drawing.java
+│   ├── TankDrive.java, OTOSLocalizer.java, *DeadWheelLocalizer.java
+│   │                                 לא בשימוש, נשארים כי tuning צריך אותם
+│   ├── messages/
+│   └── tuning/                       תוכניות הכיול
 │
 ├── Robot.java              ← "הרובוט": מחזיק את כל תתי-המערכות + רצף הירי
 ├── RobotConstants.java     ← רק קבועים שלא שייכים למערכת אחת (רצף ירי, אוטונומי)
@@ -440,7 +443,7 @@ subsystems/lift/          ← שם התיקייה באותיות קטנות, ב�
 
 ### לפני הנסיעה הראשונה – כיול Road Runner
 
-לפי [המדריך הרשמי של Road Runner](https://rr.brott.dev/docs/v1-0/tuning/), עם ה-OpModes שבתיקייה `tuning`.
+לפי [המדריך הרשמי של Road Runner](https://rr.brott.dev/docs/v1-0/tuning/), עם ה-OpModes שבתיקייה `roadrunner/tuning`.
 הערכים נכנסים ל-`MecanumDrive.java` (`PARAMS`) ול-`PinpointLocalizer.java` (`PARAMS`).
 
 ---
@@ -497,6 +500,7 @@ subsystems/lift/          ← שם התיקייה באותיות קטנות, ב�
 | 2026-12-22 | נעילה לפי אודומטריה ל-CELL הקרוב, עם תיקון של המצלמה; איפוס מיקום בפינה של ה-GARDEN (OPTIONS); הרובוט נח כשהוא מכוון, להקטנת הרעידה | `HiveLock.java`, `HiveLockConstants.java`, `Drivetrain.java`, `DrivetrainConstants.java`, `VisionConstants.java`, `PoseStorage.java`, `MainTeleOp.java`, `MainAuto.java`, `README.md` |
 | 2026-12-22 | OPTIONS חזר לאפס רק את הכיוון; האיפוס הכללי בפינה עבר ל-SHARE | `MainTeleOp.java`, `Drivetrain.java`, `DrivetrainConstants.java`, `README.md` |
 | 2026-12-23 | תיקייה לכל מערכת ב-`subsystems/`, ובה הלוגיקה והקבועים. הלוגיקה והערכים לא השתנו | `subsystems/*/`, `Robot.java`, `HiveLock.java`, `MainTeleOp.java`, `MainAuto.java`, `README.md`, `CLAUDE.md` |
+| 2026-12-23 | לבקשת הצוות: כל קובצי Road Runner עברו לתיקייה `roadrunner/`. בקבצים האלה השתנו רק שורות `package` ו-`import`, והכיול זהה | `roadrunner/*`, `Drivetrain.java`, `MainTeleOp.java`, `README.md`, `CLAUDE.md` |
 
 ---
 
