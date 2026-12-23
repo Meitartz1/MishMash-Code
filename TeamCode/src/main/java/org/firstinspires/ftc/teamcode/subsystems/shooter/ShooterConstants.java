@@ -26,6 +26,20 @@ public class ShooterConstants {
     /** אחרי כמה שניות מוותרים על ההמתנה למהירות (כדי שהאוטונומי לא ייתקע). */
     public static double SHOOTER_SPINUP_TIMEOUT_SEC = 4.0;
 
+    /**
+     * מהירות לפי מרחק: {מרחק באינצ'ים ממרכז הרובוט ל-CELL, מהירות ב-ticks לשנייה}.
+     * בין השורות הקוד מחשב לבד (אינטרפולציה). בשימוש ב-TeleOp כשנעולים על ה-HIVE והשוטר פועל.
+     * הטבלה לא מופיעה ב-Dashboard. משנים אותה כאן.
+     */
+    // TODO: למדוד עם התוכנית "Shooter Table Tuner"! כרגע הכול 1680, כלומר מהירות קבועה כמו קודם.
+    public static final double[][] SHOT_TABLE = {
+            {30, 1680},
+            {45, 1680},
+            {60, 1680},
+            {75, 1680},
+            {90, 1680},
+    };
+
     // מקדמי PIDF – מהקוד של הקבוצה. החישוב נעשה בקוד שלנו (Shooter.update).
     public static double SHOOTER_P = 0.065;
     public static double SHOOTER_I = 0;
