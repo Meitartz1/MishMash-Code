@@ -28,7 +28,7 @@ import org.firstinspires.ftc.teamcode.util.PoseStorage;
  *                       לצד של ה-LOADING ZONE של הברית השנייה, ואז ללחוץ. לא ללחוץ במקום אחר!
  *   כתף ימנית (RB)    – לחיצה ממושכת: איסוף (איסוף + הובלה פנימה)
  *   כתף שמאלית (LB)   – לחיצה ממושכת: הוצאה (איסוף + הובלה החוצה)
- *   הדק ימני (RT)     – הפעלת השוטר
+ *   הדק ימני (RT)     – הפעלת השוטר. כשנעולים על ה-HIVE, המהירות משתנה לבד לפי המרחק
  *   הדק שמאלי (LT)    – עצירת השוטר
  *   X                 – נעילה על ה-HIVE: הרובוט מסתובב ל-CELL הקרוב של הברית שלנו ונשאר מכוון
  *                       אליו, גם תוך כדי נסיעה עם הסטיק השמאלי. לפי האודומטריה, עם תיקון של המצלמה.
@@ -48,7 +48,7 @@ import org.firstinspires.ftc.teamcode.util.PoseStorage;
 public class MainTeleOp extends LinearOpMode {
 
     /** מוצג ב-telemetry, כדי לוודא שהקוד שעל הרובוט הוא הקוד העדכני. לשנות בכל עדכון. */
-    private static final String CODE_VERSION = "2026-12-23 / 2";
+    private static final String CODE_VERSION = "2026-12-23 / 3";
 
     private Robot robot;
     private HiveLock hiveLock;
@@ -165,6 +165,9 @@ public class MainTeleOp extends LinearOpMode {
         } else if (gamepad1.left_trigger > 0.5) {
             robot.shooter.stop();
         }
+        // נעולים על ה-HIVE? מתאימים את המהירות למרחק. לא מפעיל שוטר כבוי.
+        // אחרי ביטול הנעילה המרחק הוא NaN, ולכן השוטר נשאר במהירות האחרונה.
+        robot.shooter.adjustForDistance(hiveLock.getDistanceInches(robot.drive.getPose()));
     }
 
     /** gamepad2: מעצור, FLOWER, שוטר אחורה. */
@@ -212,6 +215,8 @@ public class MainTeleOp extends LinearOpMode {
                 ? hiveLock.getCell() + (hiveLock.isOnTarget() ? " – מכוון" : " – מסתובב")
                 : "כבויה");
         telemetry.addData("כיוון לפי", poseKnown ? "אודומטריה + מצלמה" : "מצלמה בלבד – לאפס בפינה (SHARE)");
+        double distance = hiveLock.getDistanceInches(pose);
+        telemetry.addData("מרחק מה-HIVE", Double.isNaN(distance) ? "–" : String.format("%.1f", distance));
         telemetry.addData("תיקון המצלמה", "%.1f°", hiveLock.getCorrectionDegrees());
         telemetry.addData("נעילה: לחיצות / ביטולים", "%d / %d", lockPresses, lockCancels);
         telemetry.addData("X לחוץ | סטיק ימני", "%b | x=%.2f y=%.2f",

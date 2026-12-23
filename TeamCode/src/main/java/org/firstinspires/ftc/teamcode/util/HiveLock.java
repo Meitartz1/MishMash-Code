@@ -79,6 +79,18 @@ public class HiveLock {
         return locked && Math.abs(errorDegrees) <= HiveLockConstants.AIM_TOLERANCE_DEGREES;
     }
 
+    /**
+     * המרחק באינצ'ים ממרכז הרובוט ל-CELL שעליו נעולים.
+     * NaN אם לא נעולים, או אם המיקום לא ידוע (נעילה לפי מצלמה בלבד).
+     */
+    public double getDistanceInches(Pose2d pose) {
+        if (!locked || !useOdometry) {
+            return Double.NaN;
+        }
+        // hypot = משפט פיתגורס: האורך של הקו הישר בין שתי הנקודות
+        return Math.hypot(cellX(cell) - pose.position.x, HiveLockConstants.CELL_Y_INCHES - pose.position.y);
+    }
+
     /** בכמה מעלות המצלמה מתקנת את האודומטריה. גדול = המיקום סטה, כדאי לאפס בפינה. */
     public double getCorrectionDegrees() {
         return correctionDegrees;

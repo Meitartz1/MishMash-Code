@@ -12,6 +12,8 @@ import com.qualcomm.robotcore.hardware.VoltageSensor;
 import com.qualcomm.robotcore.util.ElapsedTime;
 import com.qualcomm.robotcore.util.Range;
 
+import org.firstinspires.ftc.teamcode.util.InterpolationTable;
+
 /**
  * השוטר – flywheel עם שני מנועי DC ובקרת מהירות (velocity).
  *
@@ -37,6 +39,7 @@ public class Shooter {
     private final VoltageSensor voltageSensor;
 
     private double targetVelocity = 0; // ticks לשנייה
+    private final InterpolationTable shotTable = new InterpolationTable(ShooterConstants.SHOT_TABLE);
     private boolean reversing = false;  // מצב מיוחד: מסובבים אחורה כדי לשחרר כדור תקוע
 
     // משתנים של בקר ה-PIDF
@@ -81,6 +84,27 @@ public class Shooter {
     public void ensureSpinning() {
         if (targetVelocity <= 0) {
             spinUp();
+        }
+    }
+
+    /**
+     * משנה את מהירות היעד של שוטר שכבר מסתובב. אם הוא עומד – לא מפעיל אותו.
+     * בשונה מ-setTargetVelocity, לא מאפס את הזיכרון של הבקר, ולכן אפשר לקרוא לה בכל סיבוב של הלולאה.
+     */
+    public void adjustVelocity(double ticksPerSecond) {
+        if (targetVelocity > 0 && ticksPerSecond > 0) {
+            targetVelocity = ticksPerSecond;
+        }
+    }
+
+    /**
+     * מתאים את המהירות למרחק מה-HIVE, לפי SHOT_TABLE. אם השוטר עומד – לא מפעיל אותו.
+     *
+     * @param distanceInches המרחק, או NaN אם הוא לא ידוע (ואז המהירות לא משתנה)
+     */
+    public void adjustForDistance(double distanceInches) {
+        if (!Double.isNaN(distanceInches)) {
+            adjustVelocity(shotTable.get(distanceInches));
         }
     }
 
