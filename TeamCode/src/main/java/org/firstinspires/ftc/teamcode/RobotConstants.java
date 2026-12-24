@@ -28,11 +28,4 @@ public class RobotConstants {
     // =====================================================================
     /** כמה זמן (בשניות) ההובלה דוחפת כדורים לשוטר ברצף ירי אחד (ברירת מחדל). */
     public static double SHOOT_FEED_TIME_SEC = 1.5;
-
-    // =====================================================================
-    // אוטונומי – מהירות ירי לכל מסלול (ticks לשנייה), מהקוד של הקבוצה
-    // =====================================================================
-    public static double AUTO_TWO_TIP_SHOOTER_VELOCITY = 1650;
-    public static double AUTO_ONE_TIP_SHOOTER_VELOCITY = 1680;
-    public static double AUTO_WAIT_FOR_PARTNER_SHOOTER_VELOCITY = 1650;
 }
