@@ -15,15 +15,14 @@ import com.qualcomm.robotcore.util.Range;
 import org.firstinspires.ftc.teamcode.util.InterpolationTable;
 
 /**
- * השוטר – flywheel עם שני מנועי DC ובקרת מהירות (velocity).
+ * השוטר – flywheel עם מנוע DC אחד ובקרת מהירות (velocity).
  *
  * איך זה עובד:
  *   - אנחנו לא אומרים למנוע "תן 80% כוח", אלא "תסתובב במהירות X".
- *   - בכל סיבוב של הלולאה (update) מודדים את המהירות מהאנקודר של ShooterL,
+ *   - בכל סיבוב של הלולאה (update) מודדים את המהירות מהאנקודר של המנוע,
  *     ובקר PIDF מחשב כמה כוח לתת כדי להגיע למהירות היעד.
  *   - F (feedforward) נותן את רוב הכוח: "כמה כוח צריך בערך למהירות הזו".
  *     P מתקן את ההפרש שנשאר בין המהירות בפועל ליעד.
- *   - רק ל-ShooterL יש כבל אנקודר, לכן שני המנועים מקבלים בדיוק אותו כוח.
  *   - פיצוי מתח: כשהסוללה חלשה הכוח גדל, וכשהיא חזקה הכוח קטן – כך הירי עקבי.
  *   - יורים רק כשהמהירות קרובה ליעד (isReady), כדי שכל כדור יעוף לאותו מקום.
  *
@@ -34,8 +33,7 @@ import org.firstinspires.ftc.teamcode.util.InterpolationTable;
  */
 public class Shooter {
 
-    private final DcMotorEx leftMotor;   // ShooterL – עם אנקודר, ממנו מודדים
-    private final DcMotorEx rightMotor;  // ShooterR – בלי אנקודר
+    private final DcMotorEx motor; // חייב כבל אנקודר – ממנו מודדים את המהירות
     private final VoltageSensor voltageSensor;
 
     private double targetVelocity = 0; // ticks לשנייה
@@ -48,21 +46,16 @@ public class Shooter {
     private double lastError = 0;     // השגיאה בסיבוב הקודם (בשביל D)
 
     public Shooter(HardwareMap hardwareMap) {
-        leftMotor = hardwareMap.get(DcMotorEx.class, ShooterConstants.SHOOTER_LEFT_MOTOR);
-        rightMotor = hardwareMap.get(DcMotorEx.class, ShooterConstants.SHOOTER_RIGHT_MOTOR);
+        motor = hardwareMap.get(DcMotorEx.class, ShooterConstants.SHOOTER_MOTOR);
 
-        // הכיוונים מהקוד של הקבוצה. שני המנועים צריכים לסובב את ה-flywheel לאותו כיוון.
-        leftMotor.setDirection(ShooterConstants.SHOOTER_LEFT_DIRECTION);
-        rightMotor.setDirection(ShooterConstants.SHOOTER_RIGHT_DIRECTION);
+        motor.setDirection(ShooterConstants.SHOOTER_DIRECTION);
 
-        // RUN_WITHOUT_ENCODER = אנחנו שולטים בכוח בעצמנו. האנקודר של ShooterL עדיין נקרא.
-        leftMotor.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
-        leftMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
-        rightMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        // RUN_WITHOUT_ENCODER = אנחנו שולטים בכוח בעצמנו. האנקודר עדיין נקרא.
+        motor.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
+        motor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
 
         // FLOAT = כשמכבים, ה-flywheel מאט לאט ולא נבלם בבת אחת (שומר על המנוע)
-        leftMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
-        rightMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
+        motor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
 
         // חיישן מתח הסוללה (מובנה ב-Hub)
         voltageSensor = hardwareMap.voltageSensor.iterator().next();
@@ -186,9 +179,9 @@ public class Shooter {
         return targetVelocity;
     }
 
-    /** המהירות הנוכחית ב-ticks לשנייה (מהאנקודר של ShooterL). */
+    /** המהירות הנוכחית ב-ticks לשנייה (מהאנקודר). */
     public double getCurrentVelocity() {
-        return leftMotor.getVelocity();
+        return motor.getVelocity();
     }
 
     /** true אם ה-flywheel מסתובב ומהירותו קרובה מספיק ליעד. */
@@ -250,12 +243,11 @@ public class Shooter {
     private double lastPower = Double.NaN;
 
     private void setPower(double power) {
-        // שולחים פקודה למנועים רק אם הכוח השתנה (חוסך זמן בלולאה)
+        // שולחים פקודה למנוע רק אם הכוח השתנה (חוסך זמן בלולאה)
         if (power == lastPower) {
             return;
         }
         lastPower = power;
-        leftMotor.setPower(power);
-        rightMotor.setPower(power);
+        motor.setPower(power);
     }
 }

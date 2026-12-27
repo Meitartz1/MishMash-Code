@@ -12,11 +12,9 @@ import com.qualcomm.robotcore.hardware.DcMotorSimple;
 public class ShooterConstants {
 
     // ---------- חומרה ----------
-    // רק ל-ShooterL יש כבל אנקודר – המהירות נמדדת ממנו, ושני המנועים מקבלים אותו כוח.
-    public static final String SHOOTER_LEFT_MOTOR = "ShooterL";  // המנוע עם כבל האנקודר
-    public static final String SHOOTER_RIGHT_MOTOR = "ShooterR";
-    public static final DcMotorSimple.Direction SHOOTER_LEFT_DIRECTION = DcMotorSimple.Direction.FORWARD;
-    public static final DcMotorSimple.Direction SHOOTER_RIGHT_DIRECTION = DcMotorSimple.Direction.FORWARD;
+    // מנוע אחד, וחייב להיות לו כבל אנקודר: ממנו נמדדת המהירות.
+    public static final String SHOOTER_MOTOR = "ShooterL"; // TODO: לוודא שזה השם ב-Robot Configuration
+    public static final DcMotorSimple.Direction SHOOTER_DIRECTION = DcMotorSimple.Direction.FORWARD; // TODO: לבדוק
 
     // ---------- מהירות, ב-ticks לשנייה (כמה "טיקים" האנקודר סופר בשנייה) ----------
     /** מהירות היעד ב-ticks לשנייה. */
@@ -31,6 +29,7 @@ public class ShooterConstants {
      * בין השורות הקוד מחשב לבד (אינטרפולציה). בשימוש ב-TeleOp כשנעולים על ה-HIVE והשוטר פועל, ובכל ירי באוטונומי.
      * הטבלה לא מופיעה ב-Dashboard. משנים אותה כאן.
      */
+    // TODO: נמדד עם השוטר הקודם (שני מנועים, בלי הוד). צריך למדוד מחדש.
     // נמדד על הרובוט ב-2026-12-23 עם התוכנית "Shooter Table Tuner".
     // TODO: לבדוק שוב את 27.6 (מהירות גבוהה יותר מ-35.3), ולמדוד גם בין 41 ל-58 ומעבר ל-58.
     public static final double[][] SHOT_TABLE = {
@@ -40,6 +39,7 @@ public class ShooterConstants {
             {58.1, 1790},
     };
 
+    // TODO: המקדמים כוילו לשני מנועים. עם מנוע אחד לבדוק שוב, ולהעלות את F אם המהירות נשארת מתחת ליעד.
     // מקדמי PIDF – מהקוד של הקבוצה. החישוב נעשה בקוד שלנו (Shooter.update).
     public static double SHOOTER_P = 0.065;
     public static double SHOOTER_I = 0;
