@@ -18,7 +18,7 @@ import org.firstinspires.ftc.teamcode.Robot;
 import org.firstinspires.ftc.teamcode.subsystems.intake.IntakeConstants;
 import org.firstinspires.ftc.teamcode.subsystems.vision.Vision;
 import org.firstinspires.ftc.teamcode.util.Alliance;
-import org.firstinspires.ftc.teamcode.util.HiveLock;
+import org.firstinspires.ftc.teamcode.util.HiveAim;
 import org.firstinspires.ftc.teamcode.util.IfAction;
 import org.firstinspires.ftc.teamcode.util.PoseStorage;
 import org.firstinspires.ftc.teamcode.util.WaitUntilAction;
@@ -426,7 +426,7 @@ public abstract class MainAuto extends LinearOpMode {
      * @param shotPose הנקודה שממנה נירה (לא המיקום הנוכחי)
      */
     private Action prepareShot(Pose2d shotPose) {
-        return new InstantAction(() -> robot.shooter.spinUpForDistance(HiveLock.distanceToNearestCell(shotPose)));
+        return new InstantAction(() -> robot.shooter.spinUpForDistance(HiveAim.distanceToNearestCell(shotPose)));
     }
 
     /**
@@ -438,7 +438,7 @@ public abstract class MainAuto extends LinearOpMode {
     private Action shoot(double feedTimeSec) {
         return new SequentialAction(
                 new InstantAction(() -> robot.shooter.spinUpForDistance(
-                        HiveLock.distanceToNearestCell(robot.drive.getPose()))),
+                        HiveAim.distanceToNearestCell(robot.drive.getPose()))),
                 robot.shootAction(feedTimeSec)
         );
     }
