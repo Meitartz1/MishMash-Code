@@ -17,6 +17,7 @@ import org.firstinspires.ftc.teamcode.subsystems.flowercollector.FlowerCollector
 import org.firstinspires.ftc.teamcode.subsystems.intake.Intake;
 import org.firstinspires.ftc.teamcode.subsystems.shooter.Shooter;
 import org.firstinspires.ftc.teamcode.subsystems.transfer.Transfer;
+import org.firstinspires.ftc.teamcode.subsystems.turret.Turret;
 import org.firstinspires.ftc.teamcode.subsystems.vision.Vision;
 
 /**
@@ -35,6 +36,7 @@ public class Robot {
     public final Intake intake;
     public final Transfer transfer;
     public final Shooter shooter;
+    public final Turret turret;
     public final FlowerCollector flower;
     public final BallStopper stopper;
     public final Vision vision;
@@ -49,6 +51,8 @@ public class Robot {
         intake = new Intake(hardwareMap);
         transfer = new Transfer(hardwareMap);
         shooter = new Shooter(hardwareMap);
+        turret = new Turret(hardwareMap);
+        turret.zeroIfNeeded(); // לא מזיז. בהפעלה הראשונה הצריח חייב לפנות קדימה
         flower = new FlowerCollector(hardwareMap);
         stopper = new BallStopper(hardwareMap);
         vision = new Vision(hardwareMap);
@@ -67,6 +71,7 @@ public class Robot {
     public void update() {
         drive.update();   // המיקום מה-Pinpoint
         shooter.update(); // בקר המהירות של השוטר
+        turret.update();  // בקר המיקום של הצריח
     }
 
     /**
@@ -92,6 +97,7 @@ public class Robot {
         intake.off();
         transfer.off();
         shooter.stop();
+        turret.stop();
     }
 
     // =====================================================================

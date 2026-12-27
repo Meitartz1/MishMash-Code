@@ -14,8 +14,8 @@ public class TurretConstants {
 
     // ---------- חומרה ----------
     public static final String TURRET_MOTOR = "turret"; // TODO: לוודא שזה השם ב-Robot Configuration
-    /** אם סיבוב ביד שמאלה מקטין את הזווית במסך – להחליף ל-REVERSE. */
-    public static final DcMotorSimple.Direction TURRET_DIRECTION = DcMotorSimple.Direction.FORWARD; // TODO: לבדוק
+    /** REVERSE, כי במדידה הזווית קטנה כשסובבו שמאלה. */
+    public static final DcMotorSimple.Direction TURRET_DIRECTION = DcMotorSimple.Direction.REVERSE;
 
     /** כמה טיקים האנקודר סופר בסיבוב אחד של ציר המנוע: goBILDA 5203, 435RPM (תמסורת 13.7). */
     public static final double MOTOR_TICKS_PER_REVOLUTION = 384.5;
@@ -24,13 +24,18 @@ public class TurretConstants {
     /** כמה טיקים יש במעלה אחת של הצריח (בערך 4.27). */
     public static final double TICKS_PER_DEGREE = MOTOR_TICKS_PER_REVOLUTION * GEAR_RATIO / 360.0;
 
+    /** איפה ציר הצריח ביחס למרכז הרובוט, באינצ'ים. שלילי = מאחורי המרכז (48 מ"מ). לרוחב הוא בדיוק באמצע. */
+    public static final double TURRET_FORWARD_INCHES = -48 / 25.4;
+
     // ---------- גבולות תנועה, במעלות ----------
-    // TODO: למדוד עם התוכנית "Turret Test" ולעדכן! 45 הוא ערך זמני ובטוח, לא הטווח האמיתי.
-    // להשאיר 5 מעלות לפחות לפני המעצור המכני בכל צד.
+    // נמדד ב-2026-12-27: המעצורים ב-170 מעלות בכל צד. משאירים 5 מעלות מרווח לפני כל מעצור.
+    // נשארות 30 מעלות מאחורי הרובוט שהצריח לא מגיע אליהן.
     /** הגבול ימינה. */
-    public static double MIN_DEGREES = -45;
+    public static double MIN_DEGREES = -165;
     /** הגבול שמאלה. */
-    public static double MAX_DEGREES = 45;
+    public static double MAX_DEGREES = 165;
+    /** כמה שניות קדימה בודקים אם הצריח יעבור את הגבול. להגדיל אם הוא מחליק אל המעצור. */
+    public static double LIMIT_LOOKAHEAD_SEC = 0.08;
 
     // ---------- בקר המיקום ----------
     // TODO: כל הערכים הם ניחוש התחלתי – לכוונן על הרובוט
@@ -40,6 +45,10 @@ public class TurretConstants {
     public static double TURRET_D = 0.001;
     /** כוח קבוע שמתגבר על החיכוך. להגדיל אם הצריח נעצר לפני היעד. */
     public static double TURRET_S = 0.04;
+    /** כוח לכל מעלה לשנייה של מהירות היעד, כדי לא לפגר כשהרובוט מסתובב. בכוח מלא הצריח עושה בערך 652. */
+    public static double TURRET_F = 1.0 / 652;
+    /** יעד מהיר מזה (מעלות לשנייה) נחשב "זז", ואז הצריח עוקב ברצף ולא נח. */
+    public static double MOVING_TARGET_SPEED = 10;
     /** הכוח המרבי. נמוך בכוונה לבדיקות הראשונות. */
     public static double TURRET_MAX_POWER = 0.3;
 

@@ -9,7 +9,7 @@ import org.firstinspires.ftc.teamcode.Robot;
 import org.firstinspires.ftc.teamcode.subsystems.drivetrain.DrivetrainConstants;
 import org.firstinspires.ftc.teamcode.subsystems.shooter.ShooterConstants;
 import org.firstinspires.ftc.teamcode.util.Alliance;
-import org.firstinspires.ftc.teamcode.util.HiveLock;
+import org.firstinspires.ftc.teamcode.util.HiveAim;
 import org.firstinspires.ftc.teamcode.util.PoseStorage;
 
 import java.util.ArrayList;
@@ -23,15 +23,14 @@ import java.util.Locale;
  * איך מודדים:
  *   1. ב-INIT בוחרים ברית: X (ריבוע) = כחול, B (עיגול) = אדום. לוחצים ▶.
  *   2. מצמידים את הרובוט לפינה של ה-GARDEN שלנו (כמו ב-TeleOp) ולוחצים share.
- *   3. נוסעים לנקודת ירי ולוחצים X (ריבוע): הרובוט מתכוון, והמרחק מופיע במסך.
+ *   3. נוסעים לנקודת ירי. הצריח מתכוון לבד, והמרחק (מציר הצריח) מופיע במסך.
  *   4. RT מפעיל את השוטר. מחכים ל"שוטר מוכן: true" ויורים: מחזיקים LB (מעצור פתוח) ואז RB.
  *   5. משנים מהירות עם החצים עד שהכדורים נכנסים כמה פעמים ברצף, ולוחצים A (איקס) לשמירה.
  *   6. חוזרים על 3-5 מכמה מרחקים, ומעתיקים את השורות מהמסך ל-SHOT_TABLE.
  *
  * הכפתורים:
- *   סטיק שמאלי / ימני – נסיעה / סיבוב (הסיבוב מבטל את הנעילה)
+ *   סטיק שמאלי / ימני – נסיעה / סיבוב
  *   options / share   – איפוס כיוון / איפוס כללי בפינה
- *   X                 – נעילה על ה-HIVE
  *   RB / LB           – החזקה: איסוף והובלה פנימה / פתיחת המעצור
  *   RT / LT           – הפעלת השוטר / עצירה
  *   חצים              – מהירות: למעלה/למטה 50, ימינה/שמאלה 10
@@ -49,14 +48,13 @@ public class ShooterTableTuner extends LinearOpMode {
     private static final List<double[]> samples = new ArrayList<>();
 
     private Robot robot;
-    private HiveLock hiveLock;
+    private final HiveAim hiveAim = new HiveAim();
     private boolean poseKnown = false; // רק אחרי share. בלי מיקום אין מרחק.
     private double velocity = ShooterConstants.SHOOTER_TARGET_VELOCITY;
 
     @Override
     public void runOpMode() {
         robot = new Robot(hardwareMap, PoseStorage.currentPose);
-        hiveLock = new HiveLock(robot.vision);
 
         while (opModeInInit()) {
             if (gamepad1.xWasPressed()) PoseStorage.alliance = Alliance.BLUE;
@@ -68,7 +66,6 @@ public class ShooterTableTuner extends LinearOpMode {
         if (isStopRequested()) return;
 
         robot.start();
-        gamepad1.xWasPressed(); // "בולע" לחיצה שנשארה מה-INIT, כדי שלא תפעיל נעילה
 
         while (opModeIsActive()) {
             robot.update();
@@ -87,7 +84,6 @@ public class ShooterTableTuner extends LinearOpMode {
         if (gamepad1.shareWasPressed()) {
             robot.drive.resetPoseInGardenCorner();
             poseKnown = true;
-            hiveLock.unlock();
         }
 
         double forward = applyDeadband(-gamepad1.left_stick_y);
@@ -95,14 +91,8 @@ public class ShooterTableTuner extends LinearOpMode {
         double turn = applyDeadband(-gamepad1.right_stick_x);
         Pose2d pose = robot.drive.getPose();
 
-        if (gamepad1.xWasPressed() && !hiveLock.lock(PoseStorage.alliance, pose, poseKnown)) {
-            gamepad1.rumble(200);
-        }
-        if (turn != 0) {
-            hiveLock.unlock();
-        }
-        if (hiveLock.isLocked()) {
-            turn = hiveLock.calculateTurn(pose, robot.drive.getHeadingVelocity());
+        if (poseKnown) {
+            hiveAim.aim(robot.turret, PoseStorage.alliance, pose, robot.drive.getHeadingVelocity());
         }
         robot.drive.driveFieldCentric(forward, left, turn);
     }
@@ -136,7 +126,7 @@ public class ShooterTableTuner extends LinearOpMode {
         if (gamepad1.aWasPressed()) {
             double distance = distance();
             if (Double.isNaN(distance)) {
-                gamepad1.rumble(200); // אין מרחק: לא אופס בפינה, או שלא נעולים
+                gamepad1.rumble(200); // אין מרחק: לא אופס בפינה
             } else {
                 samples.add(new double[]{distance, velocity});
             }
@@ -147,7 +137,7 @@ public class ShooterTableTuner extends LinearOpMode {
     }
 
     private double distance() {
-        return hiveLock.getDistanceInches(robot.drive.getPose());
+        return poseKnown ? HiveAim.distanceToNearestCell(robot.drive.getPose()) : Double.NaN;
     }
 
     private double applyDeadband(double value) {
@@ -159,12 +149,11 @@ public class ShooterTableTuner extends LinearOpMode {
         telemetry.addData("ברית", PoseStorage.alliance);
         if (!poseKnown) {
             telemetry.addData("מרחק", "לא ידוע – לאפס בפינה (share)");
-        } else if (Double.isNaN(distance)) {
-            telemetry.addData("מרחק", "לא נעולים – ללחוץ X (ריבוע)");
         } else {
             telemetry.addData("מרחק", "%.1f אינץ'", distance);
         }
-        telemetry.addData("מכוון", hiveLock.isOnTarget());
+        telemetry.addData("צריח מכוון", poseKnown && robot.turret.isOnTarget());
+        telemetry.addData("צריח בתקלה", robot.turret.hasFault());
         telemetry.addData("מהירות נבחרת", "%.0f", velocity);
         telemetry.addData("מהירות בפועל", "%.0f", robot.shooter.getCurrentVelocity());
         telemetry.addData("שוטר מוכן", robot.shooter.isReady());

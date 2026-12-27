@@ -12,7 +12,7 @@ import org.firstinspires.ftc.teamcode.subsystems.drivetrain.DrivetrainConstants;
 import org.firstinspires.ftc.teamcode.subsystems.shooter.ShooterConstants;
 import org.firstinspires.ftc.teamcode.util.ActionRunner;
 import org.firstinspires.ftc.teamcode.util.Alliance;
-import org.firstinspires.ftc.teamcode.util.HiveLock;
+import org.firstinspires.ftc.teamcode.util.HiveAim;
 import org.firstinspires.ftc.teamcode.util.MatchTimer;
 import org.firstinspires.ftc.teamcode.util.PoseStorage;
 
@@ -28,12 +28,13 @@ import org.firstinspires.ftc.teamcode.util.PoseStorage;
  *                       לצד של ה-LOADING ZONE של הברית השנייה, ואז ללחוץ. לא ללחוץ במקום אחר!
  *   כתף ימנית (RB)    – לחיצה ממושכת: איסוף (איסוף + הובלה פנימה)
  *   כתף שמאלית (LB)   – לחיצה ממושכת: הוצאה (איסוף + הובלה החוצה)
- *   הדק ימני (RT)     – הפעלת השוטר. כשנעולים על ה-HIVE, המהירות משתנה לבד לפי המרחק
+ *   הדק ימני (RT)     – הפעלת השוטר. כשהצריח עוקב, המהירות משתנה לבד לפי המרחק
  *   הדק שמאלי (LT)    – עצירת השוטר
- *   X                 – נעילה על ה-HIVE: הרובוט מסתובב ל-CELL הקרוב של הברית שלנו ונשאר מכוון
- *                       אליו, גם תוך כדי נסיעה עם הסטיק השמאלי. לפי האודומטריה, עם תיקון של המצלמה.
- *                       רטט = המיקום לא ידוע (לא אופס) וגם המצלמה לא רואה CELL שלנו.
- *                       ביטול: הזזת הסטיק הימני לכל כיוון. נעילה מחדש: רק בלחיצה נוספת
+ *   X                 – כיבוי והדלקה של המעקב. כבוי = הצריח חוזר קדימה ונשאר שם.
+ *                       אם הצריח בתקלה: לחיצה מנקה אותה ומנסה שוב
+ *
+ * הצריח עוקב לבד אחרי ה-CELL הקרוב של הברית שלנו מרגע ▶, בלי ללחוץ על כלום.
+ * אם המיקום לא ידוע (לא רץ אוטונומי), הוא מחכה קדימה עד שמאפסים בפינה (share).
  *
  * gamepad2 – מפעיל:
  *   כתף שמאלית (LB)   – לחיצה ממושכת: מעצור פתוח (ירי). כשעוזבים – המעצור נסגר
@@ -48,19 +49,16 @@ import org.firstinspires.ftc.teamcode.util.PoseStorage;
 public class MainTeleOp extends LinearOpMode {
 
     /** מוצג ב-telemetry, כדי לוודא שהקוד שעל הרובוט הוא הקוד העדכני. לשנות בכל עדכון. */
-    private static final String CODE_VERSION = "2026-12-27 / 1";
+    private static final String CODE_VERSION = "2026-12-27 / 2";
 
     private Robot robot;
-    private HiveLock hiveLock;
+    private final HiveAim hiveAim = new HiveAim();
+    private boolean trackingEnabled = true; // X מכבה ומדליק
     private final ActionRunner actions = new ActionRunner();
     private final MatchTimer matchTimer = new MatchTimer();
 
     /** האם יודעים איפה הרובוט: אחרי אוטונומי, או אחרי איפוס בפינה. */
     private boolean poseKnown = false;
-
-    // לבדיקת הנעילה: כמה פעמים נלחץ X (ריבוע ב-PS4), וכמה פעמים הסטיק הימני ביטל נעילה
-    private int lockPresses = 0;
-    private int lockCancels = 0;
 
     @Override
     public void runOpMode() {
@@ -68,16 +66,17 @@ public class MainTeleOp extends LinearOpMode {
         // שימו לב: כאן לא מזיזים שום מנוע או סרבו! (חוק G403)
         robot = new Robot(hardwareMap, PoseStorage.currentPose);
 
-        hiveLock = new HiveLock(robot.vision);
-
         // הברית מגיעה מהאוטונומי. אם לא הרצנו אוטונומי (אימון) – בוחרים כאן.
         while (opModeInInit()) {
             if (gamepad1.xWasPressed()) PoseStorage.alliance = Alliance.BLUE;
             if (gamepad1.bWasPressed()) PoseStorage.alliance = Alliance.RED;
+            if (gamepad1.aWasPressed()) robot.turret.zeroHere(); // לא מזיז, רק קובע שכאן 0
             telemetry.addData("גרסת קוד", CODE_VERSION);
             telemetry.addData("מצב", "מוכן – לחצו ▶");
             telemetry.addData("ברית (X=כחול, B=אדום)", PoseStorage.alliance);
             telemetry.addData("מיקום מהאוטונומי", PoseStorage.poseKnown ? "יש" : "אין – לאפס בפינה (SHARE) אחרי ▶");
+            telemetry.addData("זווית הצריח", "%.0f°. לא פונה קדימה? להציב ביד קדימה וללחוץ A",
+                    robot.turret.getDegrees());
             telemetry.update();
         }
 
@@ -87,7 +86,7 @@ public class MainTeleOp extends LinearOpMode {
         robot.start();
         poseKnown = PoseStorage.poseKnown;
         PoseStorage.poseKnown = false; // בפעם הבאה הרובוט כבר יהיה במקום אחר
-        gamepad1.xWasPressed(); // "בולע" לחיצה שנשארה מה-INIT (בחירת ברית), כדי שלא תפעיל נעילה
+        gamepad1.xWasPressed(); // "בולע" לחיצה שנשארה מה-INIT (בחירת ברית), כדי שלא תכבה את המעקב
         matchTimer.start();
 
         // ================= LOOP =================
@@ -95,6 +94,7 @@ public class MainTeleOp extends LinearOpMode {
         while (opModeIsActive()) {
             robot.update();
             drive();
+            aimTurret();
             driverMechanisms();
             operatorMechanisms();
             actions.update();
@@ -116,7 +116,6 @@ public class MainTeleOp extends LinearOpMode {
         if (gamepad1.shareWasPressed()) {
             robot.drive.resetPoseInGardenCorner();
             poseKnown = true;
-            hiveLock.unlock(); // הנעילה חושבה לפי המיקום הישן
         }
 
         // בג'ויסטיק, "למעלה" הוא מספר שלילי – לכן המינוס
@@ -124,27 +123,29 @@ public class MainTeleOp extends LinearOpMode {
         double left = applyDeadband(-gamepad1.left_stick_x);
         double turn = applyDeadband(-gamepad1.right_stick_x);
 
-        Pose2d pose = robot.drive.getPose();
+        robot.drive.driveFieldCentric(forward, left, turn);
+    }
 
-        // נעילה על ה-HIVE: רק לחיצה חדשה על X (ריבוע ב-PS4) נועלת.
-        // הסטיק השמאלי ממשיך להסיע כרגיל ולא מבטל.
+    /** הצריח: עוקב לבד אחרי ה-HIVE. הנהג רק נוסע. */
+    private void aimTurret() {
         if (gamepad1.xWasPressed()) {
-            lockPresses++;
-            if (!hiveLock.lock(PoseStorage.alliance, pose, poseKnown)) {
-                gamepad1.rumble(200); // לא יודעים איפה הרובוט, וגם המצלמה לא רואה CELL שלנו
+            if (robot.turret.hasFault()) {
+                robot.turret.clearFault();
+                trackingEnabled = true;
+            } else {
+                trackingEnabled = !trackingEnabled;
             }
         }
-        // כל תזוזה של הסטיק הימני, לכל כיוון, מבטלת לגמרי – עד הלחיצה הבאה על X
-        boolean rightStickMoved = turn != 0 || applyDeadband(gamepad1.right_stick_y) != 0;
-        if (rightStickMoved && hiveLock.isLocked()) {
-            hiveLock.unlock();
-            lockCancels++;
+        if (isTracking()) {
+            hiveAim.aim(robot.turret, PoseStorage.alliance, robot.drive.getPose(), robot.drive.getHeadingVelocity());
+        } else {
+            robot.turret.setTargetDegrees(0); // קדימה
         }
-        if (hiveLock.isLocked()) {
-            turn = hiveLock.calculateTurn(pose, robot.drive.getHeadingVelocity());
-        }
+    }
 
-        robot.drive.driveFieldCentric(forward, left, turn);
+    /** עוקבים רק אם המעקב דולק ויודעים איפה הרובוט. */
+    private boolean isTracking() {
+        return trackingEnabled && poseKnown;
     }
 
     /** gamepad1: איסוף והשוטר. */
@@ -165,9 +166,11 @@ public class MainTeleOp extends LinearOpMode {
         } else if (gamepad1.left_trigger > 0.5) {
             robot.shooter.stop();
         }
-        // נעולים על ה-HIVE? מתאימים את המהירות למרחק. לא מפעיל שוטר כבוי.
-        // אחרי ביטול הנעילה המרחק הוא NaN, ולכן השוטר נשאר במהירות האחרונה.
-        robot.shooter.adjustForDistance(hiveLock.getDistanceInches(robot.drive.getPose()));
+        // הצריח עוקב? מתאימים את המהירות למרחק. לא מפעיל שוטר כבוי.
+        // כשהמעקב כבוי השוטר נשאר במהירות האחרונה.
+        if (isTracking()) {
+            robot.shooter.adjustForDistance(HiveAim.distanceToNearestCell(robot.drive.getPose()));
+        }
     }
 
     /** gamepad2: מעצור, FLOWER, שוטר אחורה. */
@@ -211,16 +214,11 @@ public class MainTeleOp extends LinearOpMode {
         telemetry.addData("מיקום", "x=%.1f  y=%.1f  זווית=%.0f°",
                 pose.position.x, pose.position.y, Math.toDegrees(pose.heading.toDouble()));
         telemetry.addData("ברית", PoseStorage.alliance);
-        telemetry.addData("נעילה על HIVE", hiveLock.isLocked()
-                ? hiveLock.getCell() + (hiveLock.isOnTarget() ? " – מכוון" : " – מסתובב")
-                : "כבויה");
-        telemetry.addData("כיוון לפי", poseKnown ? "אודומטריה + מצלמה" : "מצלמה בלבד – לאפס בפינה (SHARE)");
-        double distance = hiveLock.getDistanceInches(pose);
-        telemetry.addData("מרחק מה-HIVE", Double.isNaN(distance) ? "–" : String.format("%.1f", distance));
-        telemetry.addData("תיקון המצלמה", "%.1f°", hiveLock.getCorrectionDegrees());
-        telemetry.addData("נעילה: לחיצות / ביטולים", "%d / %d", lockPresses, lockCancels);
-        telemetry.addData("X לחוץ | סטיק ימני", "%b | x=%.2f y=%.2f",
-                gamepad1.x, gamepad1.right_stick_x, gamepad1.right_stick_y);
+        telemetry.addData("צריח", turretStatus());
+        telemetry.addData("זווית הצריח / יעד", "%.1f / %.1f",
+                robot.turret.getDegrees(), robot.turret.getTargetDegrees());
+        telemetry.addData("מרחק מה-HIVE", poseKnown
+                ? String.format("%.1f", HiveAim.distanceToNearestCell(pose)) : "–");
         telemetry.addData("איסוף", robot.intake.getState());
         telemetry.addData("הובלה", robot.transfer.getState());
         telemetry.addData("שוטר (ticks/s)", "%.0f / %.0f",
@@ -229,5 +227,14 @@ public class MainTeleOp extends LinearOpMode {
         telemetry.addData("מעצור", robot.stopper.isOpen() ? "פתוח" : "סגור");
         telemetry.addData("FLOWER רמפה", robot.flower.isDown() ? "למטה" : "למעלה");
         telemetry.update();
+    }
+
+    /** מה הצריח עושה עכשיו, במילים. */
+    private String turretStatus() {
+        if (robot.turret.hasFault()) return "תקלה! X מנסה שוב";
+        if (!trackingEnabled) return "מעקב כבוי, קדימה (X מדליק)";
+        if (!poseKnown) return "המיקום לא ידוע – לאפס בפינה (SHARE)";
+        if (!robot.turret.isReachable()) return "ה-HIVE מאחור, הצריח לא מגיע – לסובב את הרובוט";
+        return hiveAim.getCell() + (robot.turret.isOnTarget() ? " – מכוון" : " – מסתובב");
     }
 }

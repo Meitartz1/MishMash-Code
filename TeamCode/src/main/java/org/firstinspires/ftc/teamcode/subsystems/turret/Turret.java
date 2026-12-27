@@ -21,6 +21,9 @@ import com.qualcomm.robotcore.util.Range;
  */
 public class Turret {
 
+    /** האם כבר נקבע אפס. static = נשמר בין האוטונומי ל-TeleOp, עד שהרובוט נכבה. */
+    private static boolean zeroed = false;
+
     private final DcMotorEx motor;
 
     private boolean active = false;    // false = המנוע לא מקבל כוח
@@ -28,6 +31,7 @@ public class Turret {
     private boolean reachable = true;  // האם היעד המבוקש בתוך הגבולות
     private boolean settled = false;   // הגענו ליעד והצריח נח
     private double targetDegrees = 0;
+    private double targetVelocity = 0; // כמה מהר היעד זז, במעלות לשנייה
 
     // לזיהוי תקיעה
     private final ElapsedTime stallTimer = new ElapsedTime();
@@ -50,6 +54,14 @@ public class Turret {
         motor.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
         motor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         targetDegrees = 0;
+        zeroed = true;
+    }
+
+    /** קובע אפס רק אם עוד לא נקבע מאז שהרובוט נדלק. כך האפס מהאוטונומי נשמר גם ב-TeleOp. */
+    public void zeroIfNeeded() {
+        if (!zeroed) {
+            zeroHere();
+        }
     }
 
     /**
@@ -57,11 +69,22 @@ public class Turret {
      * אם הכיוון מחוץ לגבולות, הצריח הולך לגבול הקרוב אליו ו-isReachable() מחזיר false.
      */
     public void setTargetDegrees(double degrees) {
+        setTargetDegrees(degrees, 0);
+    }
+
+    /**
+     * כמו setTargetDegrees הרגיל, ליעד שזז.
+     *
+     * @param velocity כמה מהר היעד זז ביחס לרובוט, במעלות לשנייה. חיובי = שמאלה
+     */
+    public void setTargetDegrees(double degrees, double velocity) {
         double inRange = findInRange(degrees);
         reachable = !Double.isNaN(inRange);
         if (reachable) {
             targetDegrees = inRange;
+            targetVelocity = velocity;
         } else {
+            targetVelocity = 0; // מחכים בגבול
             // הגבול הקרוב למקום הנוכחי, כדי שהצריח לא יסתובב את כל הטווח סתם
             double angle = getDegrees();
             boolean closerToMin = angle - TurretConstants.MIN_DEGREES < TurretConstants.MAX_DEGREES - angle;
@@ -70,6 +93,7 @@ public class Turret {
         if (!active && !fault) {
             active = true;
             settled = false;
+            motor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE); // release() שינה ל-FLOAT
             restartStallCheck();
         }
     }
@@ -88,6 +112,11 @@ public class Turret {
         motor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
     }
 
+    /** מנקה תקלה. הצריח יתחיל לזוז שוב ב-setTargetDegrees הבא. */
+    public void clearFault() {
+        fault = false;
+    }
+
     /** בקר המיקום. לקרוא בכל סיבוב של הלולאה. */
     public void update() {
         if (!active) {
@@ -97,8 +126,12 @@ public class Turret {
         double angle = getDegrees();
         double error = targetDegrees - angle;
 
-        // כמו ב-HiveLock: כשהגענו נחים, ומתחילים לתקן שוב רק כשהשגיאה גדלה. זה מונע רעידה.
-        if (Math.abs(error) <= TurretConstants.SETTLED_DEGREES) {
+        // כשהגענו נחים, ומתחילים לתקן שוב רק כשהשגיאה גדלה. זה מונע רעידה.
+        // כשהיעד זז אין מתי לנוח: עוקבים אחריו כל הזמן.
+        boolean moving = Math.abs(targetVelocity) > TurretConstants.MOVING_TARGET_SPEED;
+        if (moving) {
+            settled = false;
+        } else if (Math.abs(error) <= TurretConstants.SETTLED_DEGREES) {
             settled = true;
         } else if (Math.abs(error) > TurretConstants.TOLERANCE_DEGREES) {
             settled = false;
@@ -106,16 +139,20 @@ public class Turret {
 
         double power = 0;
         if (!settled) {
-            // P: כוח לפי גודל השגיאה. D: בלם לפי המהירות. S: מתגבר על החיכוך.
+            // P: כוח לפי גודל השגיאה. D: בלם, אם אנחנו מהירים מהיעד.
+            // F: הכוח שצריך כדי לזוז במהירות של היעד. S: מתגבר על החיכוך.
             power = TurretConstants.TURRET_P * error
-                    - TurretConstants.TURRET_D * getVelocity()
-                    + TurretConstants.TURRET_S * Math.signum(error);
+                    + TurretConstants.TURRET_D * (targetVelocity - getVelocity())
+                    + TurretConstants.TURRET_F * targetVelocity
+                    + TurretConstants.TURRET_S * Math.signum(moving ? targetVelocity : error);
             power = Range.clip(power, -TurretConstants.TURRET_MAX_POWER, TurretConstants.TURRET_MAX_POWER);
         }
 
-        // הגנה: מעבר לגבול מותר רק לחזור פנימה
-        boolean pushingOut = (angle >= TurretConstants.MAX_DEGREES && power > 0)
-                || (angle <= TurretConstants.MIN_DEGREES && power < 0);
+        // הגנה: מעבר לגבול מותר רק לחזור פנימה. צריח מהיר ממשיך להחליק גם בלי כוח,
+        // ולכן בודקים איפה הוא יהיה עוד רגע, ולא רק איפה הוא עכשיו.
+        double soon = angle + getVelocity() * TurretConstants.LIMIT_LOOKAHEAD_SEC;
+        boolean pushingOut = (soon >= TurretConstants.MAX_DEGREES && power > 0)
+                || (soon <= TurretConstants.MIN_DEGREES && power < 0);
         if (pushingOut) {
             power = 0;
         }
@@ -150,16 +187,16 @@ public class Turret {
         return reachable;
     }
 
-    /** true אם הצריח נתקע או שהאנקודר לא עובד. המנוע כבוי עד release(). */
+    /** true אם הצריח נתקע או שהאנקודר לא עובד. המנוע כבוי עד clearFault() או release(). */
     public boolean hasFault() {
         return fault;
     }
 
-    /** true אם הצריח פונה לכיוון שביקשנו ועומד. */
+    /** true אם הצריח פונה לכיוון שביקשנו ולא זז ביחס ליעד. */
     public boolean isOnTarget() {
         return active && reachable
                 && Math.abs(targetDegrees - getDegrees()) <= TurretConstants.TOLERANCE_DEGREES
-                && Math.abs(getVelocity()) <= TurretConstants.MAX_READY_SPEED;
+                && Math.abs(getVelocity() - targetVelocity) <= TurretConstants.MAX_READY_SPEED;
     }
 
     // ---------- פונקציות עזר ----------

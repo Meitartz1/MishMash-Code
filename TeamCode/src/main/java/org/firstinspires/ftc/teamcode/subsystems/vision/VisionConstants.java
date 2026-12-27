@@ -33,5 +33,5 @@ public class VisionConstants {
     /** תמונה ישנה יותר מזה (באלפיות שנייה) לא משמשת לכיוון. */
     public static long LIMELIGHT_MAX_STALENESS_MS = 100;
 
-    // מיקומי ה-CELLS על המגרש נמצאים ב-HiveLockConstants.
+    // מיקומי ה-CELLS על המגרש נמצאים ב-HiveAimConstants.
 }
