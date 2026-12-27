@@ -91,6 +91,7 @@
 - [ ] `SHOT_TABLE` מולאה ב-4 מדידות (27.6 עד 58.1 אינץ'). לבדוק שוב את 27.6, שיצאה מהירה יותר מ-35.3, ולהוסיף מדידות בין 41 ל-58 ומעבר ל-58. אם מידות הרובוט ב-`DrivetrainConstants` ישתנו, למדוד מחדש
 - [ ] אוטונומי: לבדוק על הרובוט את הירי במהירות לפי מרחק. המהירויות ירדו מ-1650–1680 לכ-1300–1440, לפי `SHOT_TABLE`
 - [ ] **צריח – שלב 1:** להריץ `Turret Test`: לבדוק כיוון ויחס תמסורת, למדוד את המעצורים, ולעדכן `MIN_DEGREES` / `MAX_DEGREES` ב-`TurretConstants` (כרגע ±45 זמני). לוודא שהשם ב-config הוא `turret`
+- [ ] **הוד – שלב 2:** להריץ `Hood Test` ולמדוד את מיקומי הסרבו ב-43° וב-73°, ולבדוק שבאמצע מתקבל 58°. אחר כך להוסיף ל-`Hood` המרה ממעלות למיקום
 - [ ] **`Main TeleOp` והאוטונומיים עדיין לא מכירים את הצריח**, ומניחים שהמצלמה והירי פונים לאחור. לא להשתמש בהם לכיוון ולירי עם הצריח עד שלב 3
 - [ ] שוטר במנוע אחד: לוודא שם וכיוון (`SHOOTER_MOTOR`, `SHOOTER_DIRECTION`), לבדוק שהוא מגיע למהירות, ולכוונן שוב את ה-PIDF
 
@@ -260,6 +261,9 @@ teamcode/
 │   ├── turret/           ← צריח (חדש, עוד לא מחובר ל-Robot)
 │   │   ├── Turret.java
 │   │   └── TurretConstants.java
+│   ├── hood/             ← הוד: זווית הירי (חדש, עוד לא מחובר ל-Robot)
+│   │   ├── Hood.java
+│   │   └── HoodConstants.java
 │   └── vision/           ← Limelight + AprilTags של ה-HIVE
 │       ├── Vision.java
 │       └── VisionConstants.java
@@ -268,6 +272,7 @@ teamcode/
 │   ├── teleop/MainTeleOp.java   TeleOp, Field-Centric, שני נהגים, כפתורים כמו בקוד הקודם
 │   ├── teleop/ShooterTableTuner.java   תוכנית מדידה: מהירות שוטר לכל מרחק
 │   ├── teleop/TurretTest.java   תוכנית בדיקה לצריח בלבד
+│   ├── teleop/HoodTest.java     תוכנית מדידה למיקומי הסרבו של ההוד
 │   └── auto/
 │       ├── MainAuto.java        הבסיס: 4 המסלולים וכל הלוגיקה (לא מופיע ב-Driver Station)
 │       ├── RedAutos.java        4 התוכניות של הברית האדומה
@@ -351,6 +356,7 @@ subsystems/lift/          ← שם התיקייה באותיות קטנות, ב�
 | מעצור | `BallStopperConstants` |
 | מצלמה | `VisionConstants` |
 | צריח | `TurretConstants` |
+| הוד | `HoodConstants` |
 | נעילה על ה-HIVE, מיקומי ה-CELLS | `HiveLockConstants` (ב-`util/`) |
 | הנעה – TeleOp | `DrivetrainConstants` ("קדימה" של הנהג, deadband, מידות הרובוט והאיפוס בפינה) |
 | הנעה – שמות וכיווני מנועים, כיול Road Runner | `MecanumDrive.java`, `PinpointLocalizer.java` – רק הצוות מעדכן. אין להם עותק ב-`DrivetrainConstants`, כי גם תוכניות הכיול קוראות משם |
@@ -407,6 +413,7 @@ subsystems/lift/          ← שם התיקייה באותיות קטנות, ב�
 | מעצור | סרבו | Servo | `stopper` | `BallStopperConstants.java` |
 | מצלמה | Limelight 3A | Limelight3A | `limelight` | `VisionConstants.java` |
 | צריח | goBILDA 5203, 435RPM (עם אנקודר) | DC Motor | `turret` ⏳ לוודא | `TurretConstants.java` |
+| הוד | סרבו SWYFT | Servo | `Hood` | `HoodConstants.java` |
 
 מקור השמות: הקוד הקודם של הקבוצה. מנגנון חדש שעוד לא מחובר – רושמים את השם שלו בהערה במחלקת ה-`Constants` שלו עד שיחובר.
 
@@ -521,6 +528,7 @@ subsystems/lift/          ← שם התיקייה באותיות קטנות, ב�
 | 2026-12-23 | אוטונומי: מהירות השוטר לפי המרחק מה-HIVE בכל ירי, במקום מהירות קבועה למסלול (`AUTO_*_SHOOTER_VELOCITY` הוסרו: 1650 / 1680 / 1650) | `MainAuto.java`, `HiveLock.java`, `Shooter.java`, `RobotConstants.java`, `README.md` |
 | 2026-12-27 | מערכת ירי חדשה, שלב 1: Subsystem לצריח ותוכנית הבדיקה `Turret Test`. עוד לא מחובר ל-`Robot` | `Turret.java`, `TurretConstants.java`, `TurretTest.java`, `README.md` |
 | 2026-12-27 | השוטר עבר למנוע אחד (`ShooterR` הוסר) | `Shooter.java`, `ShooterConstants.java`, `MainTeleOp.java`, `README.md` |
+| 2026-12-27 | מערכת ירי חדשה, שלב 2: `Hood` ותוכנית המדידה `Hood Test`. עוד לא מחובר ל-`Robot` | `Hood.java`, `HoodConstants.java`, `HoodTest.java`, `README.md` |
 
 ---
 
