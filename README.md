@@ -94,6 +94,7 @@
 - [ ] **צריח:** לוודא שציר הצריח עדיין 48 מ"מ מאחורי מרכז הרובוט (`TURRET_FORWARD_INCHES`)
 - [ ] **איסוף והובלה:** לוודא ש-RB מכניס כדורים ו-LB מוציא, אחרי היפוך הכיוונים
 - [ ] **הנעה:** לוודא את כיווני ארבעת הגלגלים עם `MecanumMotorDirectionDebugger`, כשהרובוט מורם. אם יחס התמסורת או הגלגלים השתנו, לכייל מחדש את Road Runner (kS, kV, kA) לפני אוטונומי
+- [ ] **Pinpoint:** אחרי SHARE בפינה, לוודא ש-`y` עולה בנסיעה לכיוון האיסוף, ש-`x` יורד בנסיעה אל תוך המגרש, ושהמיקום כמעט לא זז בסיבוב במקום. אם הפודים הוזזו, לכייל מחדש את `parYTicks` ו-`perpXTicks`
 - [ ] **צריח:** לוודא שהכדורים יוצאים בדיוק לכיוון שהצריח פונה אליו. אם יש סטייה קבועה: `AIM_OFFSET_DEGREES` ב-`HiveAimConstants`
 - [ ] **הוד – שלב 2:** להריץ `Hood Test` ולמדוד את מיקומי הסרבו ב-43° וב-73°, ולבדוק שבאמצע מתקבל 58°. אחר כך להוסיף ל-`Hood` המרה ממעלות למיקום
 - [ ] **האוטונומיים עדיין לא מכוונים את הצריח.** המסלולים בנויים לירי מהגב, וזה תואם ל-0 החדש, אבל הצריח רק נשאר בבלימה ולא מוחזק על ידי הבקר. לבדוק על המגרש לפני שסומכים עליהם
@@ -433,7 +434,7 @@ subsystems/lift/          ← שם התיקייה באותיות קטנות, ב�
 | Road Runner – feedforward | `kS = 1.68`, `kV = 0.0002`, `kA = 0.000038` | `MecanumDrive.java` |
 | Road Runner – בקר מסלול | `axialGain = 10`, `lateralGain = 8`, `headingGain = 14` | `MecanumDrive.java` |
 | כיווני הנעה | `fl` REVERSE, `bl` REVERSE, `fr` FORWARD, `br` FORWARD (שונה ב-2026-12-29, אחרי מעבר למנועים בלי גירים של 90°) | `MecanumDrive.java` |
-| Pinpoint | encoder מקביל FORWARD, ניצב REVERSED | `PinpointLocalizer.java` |
+| Pinpoint | encoder מקביל REVERSED (שונה ב-2026-12-29), ניצב REVERSED | `PinpointLocalizer.java` |
 | Limelight | pipeline 0, הטיה 30°, גובה עדשה 0.31 מ', המצלמה פונה **לאחור** (yaw 180°) | `VisionConstants.java` |
 | שוטר | יעד 1680 ticks/s, P=0.065, F=0.000757, מתח אידיאלי 11.5V | `ShooterConstants.java` |
 | מעצור | סגור 0.55, פתוח 0.4 | `BallStopperConstants.java` |
@@ -543,6 +544,7 @@ subsystems/lift/          ← שם התיקייה באותיות קטנות, ב�
 | 2026-12-29 | כיווני מנועי ההנעה: `fl` ל-REVERSE ו-`fr` ל-FORWARD, אחרי שינוי מכני. לבקשה מפורשת של הצוות, שינוי חד-פעמי ב-`roadrunner/` | `MecanumDrive.java`, `MainTeleOp.java`, `README.md` |
 | 2026-12-29 | כיוון מנוע הצריח: REVERSE ל-FORWARD. אחרי SHARE בפינה היעד היה נכון (138°-) אבל הצריח פנה ימינה במקום שמאלה | `TurretConstants.java`, `MainTeleOp.java`, `README.md` |
 | 2026-12-29 | עצירת הצריח בתקיעה והתרעת התקלה בוטלו (`STALL_STOP_ENABLED = false`) | `Turret.java`, `TurretConstants.java`, `MainTeleOp.java`, `README.md` |
+| 2026-12-29 | Pinpoint: כיוון הפוד המקביל ל-REVERSED, כי בנסיעה קדימה `y` ירד (63- ל-102.6-) והצריח התרחק מה-HIVE. באישור מפורש של הצוות, שינוי חד-פעמי ב-`roadrunner/` | `PinpointLocalizer.java`, `MainTeleOp.java`, `README.md` |
 
 ---
 
