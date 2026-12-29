@@ -10,10 +10,10 @@ import org.firstinspires.ftc.teamcode.subsystems.turret.TurretConstants;
  * תוכנית בדיקה לצריח בלבד (לא למשחק). לא משתמשת ב-Robot, ולכן צריך רק את מנוע הצריח ב-config.
  *
  * שלב א – מדידה ביד (המנוע משוחרר):
- *   1. מציבים את הצריח בדיוק קדימה, לכיוון האיסוף, ולוחצים INIT ואז ▶. הכיוון הזה הוא 0.
- *   2. מסובבים ביד שמאלה. הזווית חייבת לגדול. אם היא קטנה – לשנות את TURRET_DIRECTION.
+ *   1. מציבים את הצריח בדיוק אחורה, הפוך מהאיסוף, ולוחצים INIT ואז ▶. הכיוון הזה הוא 0.
+ *   2. מסובבים ביד נגד כיוון השעון (במבט מלמעלה). הזווית חייבת לגדול. אם היא קטנה – לשנות את TURRET_DIRECTION.
  *   3. מסובבים ביד רבע סיבוב. הזווית צריכה להיות בערך 90. אחרת יחס התמסורת שגוי.
- *   4. מסובבים ביד עד המעצור בכל צד, ורושמים את "הכי ימינה" ו"הכי שמאלה".
+ *   4. מסובבים ביד לכל צד עד 180. אם יש מעצור או כבל נמתח לפני כן – לעצור, ולהקטין את הגבול ב-TurretConstants.
  *
  * שלב ב – תנועה (רק אחרי ששלב א הצליח):
  *   A (איקס)        – הפעלת הבקר. הצריח הולך ל-0
@@ -33,7 +33,7 @@ public class TurretTest extends LinearOpMode {
         Turret turret = new Turret(hardwareMap);
         turret.release();
 
-        telemetry.addLine("להציב את הצריח בדיוק קדימה (לכיוון האיסוף), ואז ▶");
+        telemetry.addLine("להציב את הצריח בדיוק אחורה (הפוך מהאיסוף), ואז ▶");
         telemetry.update();
         waitForStart();
         if (isStopRequested()) return;
@@ -70,8 +70,8 @@ public class TurretTest extends LinearOpMode {
 
             telemetry.addData("מצב", turret.hasFault() ? "תקלה! תקוע, זז הפוך, או אנקודר מנותק. B לניקוי"
                     : running ? "הבקר פועל (B = שחרור)" : "משוחרר, אפשר לסובב ביד (A = הפעלה)");
-            telemetry.addData("זווית (שמאלה = חיובי)", "%.1f", angle);
-            telemetry.addData("הכי ימינה / הכי שמאלה", "%.1f / %.1f", mostRight, mostLeft);
+            telemetry.addData("זווית (נגד השעון = חיובי)", "%.1f", angle);
+            telemetry.addData("הכי נמוך / הכי גבוה", "%.1f / %.1f", mostRight, mostLeft);
             telemetry.addData("גבולות בקוד", "%.0f / %.0f",
                     TurretConstants.MIN_DEGREES, TurretConstants.MAX_DEGREES);
             telemetry.addData("ביקשנו / יעד בפועל", "%.0f / %.0f", request, turret.getTargetDegrees());
