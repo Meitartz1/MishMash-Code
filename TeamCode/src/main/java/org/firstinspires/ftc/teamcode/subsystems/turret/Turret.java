@@ -9,15 +9,15 @@ import com.qualcomm.robotcore.util.Range;
 /**
  * הצריח: מסובב את השוטר ואת המצלמה ביחס לגוף הרובוט.
  *
- * זוויות: 0 = קדימה (לכיוון האיסוף), חיובי = שמאלה, שלילי = ימינה.
+ * זוויות: 0 = אחורה (הפוך מכיוון האיסוף). חיובי = נגד כיוון השעון במבט מלמעלה, שלילי = עם כיוון השעון.
  *
  * איך משתמשים:
- *   turret.zeroHere();            // פעם אחת, כשהצריח פונה בדיוק קדימה
+ *   turret.zeroHere();            // פעם אחת, כשהצריח פונה בדיוק אחורה
  *   turret.setTargetDegrees(30);  // לאן לפנות
  *   turret.update();              // בכל סיבוב של הלולאה – בלי זה הצריח לא זז
  *
- * האנקודר סופר רק כמה זזנו, ולא יודע איפה הצריח באמת. לכן מישהו צריך להציב אותו קדימה
- * ולקרוא ל-zeroHere(). אסור לקרוא לה בין האוטונומי ל-TeleOp, כי אז הצריח כבר לא פונה קדימה!
+ * האנקודר סופר רק כמה זזנו, ולא יודע איפה הצריח באמת. לכן מישהו צריך להציב אותו אחורה
+ * ולקרוא ל-zeroHere(). אסור לקרוא לה בין האוטונומי ל-TeleOp, כי אז הצריח כבר לא פונה ל-0!
  */
 public class Turret {
 
@@ -48,7 +48,7 @@ public class Turret {
 
     // ---------- פקודות ----------
 
-    /** קובע שהכיוון הנוכחי הוא 0. לקרוא רק כשהצריח פונה בדיוק קדימה. לא מזיז את הצריח. */
+    /** קובע שהכיוון הנוכחי הוא 0. לקרוא רק כשהצריח פונה בדיוק אחורה, הפוך מהאיסוף. לא מזיז את הצריח. */
     public void zeroHere() {
         stop();
         motor.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
@@ -78,9 +78,20 @@ public class Turret {
      * @param velocity כמה מהר היעד זז ביחס לרובוט, במעלות לשנייה. חיובי = שמאלה
      */
     public void setTargetDegrees(double degrees, double velocity) {
+        // אותו כיוון, בסיבוב הכי קרוב ליעד הקודם. למשל אחרי 179: הכיוון 179- הוא 181.
+        double nearest = targetDegrees + Math.IEEEremainder(degrees - targetDegrees, 360);
+        // בקצה הטווח היעד יכול לקפוץ בין 180 ל-180-. אם עברנו את הגבול רק בקצת נשארים בו,
+        // כדי שהצריח לא יעשה סיבוב שלם הלוך ושוב בגלל שינוי קטן.
+        double limit = Range.clip(nearest, TurretConstants.MIN_DEGREES, TurretConstants.MAX_DEGREES);
+        boolean justPastLimit = nearest != limit
+                && Math.abs(nearest - limit) <= TurretConstants.TOLERANCE_DEGREES;
+
         double inRange = findInRange(degrees);
-        reachable = !Double.isNaN(inRange);
-        if (reachable) {
+        reachable = justPastLimit || !Double.isNaN(inRange);
+        if (justPastLimit) {
+            targetDegrees = limit;
+            targetVelocity = 0;
+        } else if (reachable) {
             targetDegrees = inRange;
             targetVelocity = velocity;
         } else {

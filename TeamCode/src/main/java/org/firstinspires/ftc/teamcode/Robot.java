@@ -52,7 +52,7 @@ public class Robot {
         transfer = new Transfer(hardwareMap);
         shooter = new Shooter(hardwareMap);
         turret = new Turret(hardwareMap);
-        turret.zeroIfNeeded(); // לא מזיז. בהפעלה הראשונה הצריח חייב לפנות קדימה
+        turret.zeroIfNeeded(); // לא מזיז. בהפעלה הראשונה הצריח חייב לפנות אחורה (הפוך מהאיסוף)
         flower = new FlowerCollector(hardwareMap);
         stopper = new BallStopper(hardwareMap);
         vision = new Vision(hardwareMap);

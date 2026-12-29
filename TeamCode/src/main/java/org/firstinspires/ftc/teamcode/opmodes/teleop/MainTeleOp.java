@@ -30,11 +30,11 @@ import org.firstinspires.ftc.teamcode.util.PoseStorage;
  *   כתף שמאלית (LB)   – לחיצה ממושכת: הוצאה (איסוף + הובלה החוצה)
  *   הדק ימני (RT)     – הפעלת השוטר. כשהצריח עוקב, המהירות משתנה לבד לפי המרחק
  *   הדק שמאלי (LT)    – עצירת השוטר
- *   X                 – כיבוי והדלקה של המעקב. כבוי = הצריח חוזר קדימה ונשאר שם.
+ *   X                 – כיבוי והדלקה של המעקב. כבוי = הצריח חוזר ל-0 (אחורה) ונשאר שם.
  *                       אם הצריח בתקלה: לחיצה מנקה אותה ומנסה שוב
  *
  * הצריח עוקב לבד אחרי ה-CELL הקרוב של הברית שלנו מרגע ▶, בלי ללחוץ על כלום.
- * אם המיקום לא ידוע (לא רץ אוטונומי), הוא מחכה קדימה עד שמאפסים בפינה (share).
+ * אם המיקום לא ידוע (לא רץ אוטונומי), הוא מחכה ב-0 (אחורה) עד שמאפסים בפינה (share).
  *
  * gamepad2 – מפעיל:
  *   כתף שמאלית (LB)   – לחיצה ממושכת: מעצור פתוח (ירי). כשעוזבים – המעצור נסגר
@@ -49,7 +49,7 @@ import org.firstinspires.ftc.teamcode.util.PoseStorage;
 public class MainTeleOp extends LinearOpMode {
 
     /** מוצג ב-telemetry, כדי לוודא שהקוד שעל הרובוט הוא הקוד העדכני. לשנות בכל עדכון. */
-    private static final String CODE_VERSION = "2026-12-27 / 2";
+    private static final String CODE_VERSION = "2026-12-29 / 1";
 
     private Robot robot;
     private final HiveAim hiveAim = new HiveAim();
@@ -75,7 +75,7 @@ public class MainTeleOp extends LinearOpMode {
             telemetry.addData("מצב", "מוכן – לחצו ▶");
             telemetry.addData("ברית (X=כחול, B=אדום)", PoseStorage.alliance);
             telemetry.addData("מיקום מהאוטונומי", PoseStorage.poseKnown ? "יש" : "אין – לאפס בפינה (SHARE) אחרי ▶");
-            telemetry.addData("זווית הצריח", "%.0f°. לא פונה קדימה? להציב ביד קדימה וללחוץ A",
+            telemetry.addData("זווית הצריח", "%.0f°. 0 = הפוך מהאיסוף. לא מדויק? להציב ביד וללחוץ A",
                     robot.turret.getDegrees());
             telemetry.update();
         }
@@ -139,7 +139,7 @@ public class MainTeleOp extends LinearOpMode {
         if (isTracking()) {
             hiveAim.aim(robot.turret, PoseStorage.alliance, robot.drive.getPose(), robot.drive.getHeadingVelocity());
         } else {
-            robot.turret.setTargetDegrees(0); // קדימה
+            robot.turret.setTargetDegrees(0); // אחורה, הפוך מהאיסוף
         }
     }
 
@@ -232,9 +232,9 @@ public class MainTeleOp extends LinearOpMode {
     /** מה הצריח עושה עכשיו, במילים. */
     private String turretStatus() {
         if (robot.turret.hasFault()) return "תקלה! X מנסה שוב";
-        if (!trackingEnabled) return "מעקב כבוי, קדימה (X מדליק)";
+        if (!trackingEnabled) return "מעקב כבוי, ב-0 (X מדליק)";
         if (!poseKnown) return "המיקום לא ידוע – לאפס בפינה (SHARE)";
-        if (!robot.turret.isReachable()) return "ה-HIVE מאחור, הצריח לא מגיע – לסובב את הרובוט";
+        if (!robot.turret.isReachable()) return "הצריח לא מגיע לכיוון הזה – לסובב את הרובוט";
         return hiveAim.getCell() + (robot.turret.isOnTarget() ? " – מכוון" : " – מסתובב");
     }
 }

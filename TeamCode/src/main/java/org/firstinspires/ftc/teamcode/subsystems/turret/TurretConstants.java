@@ -6,7 +6,7 @@ import com.qualcomm.robotcore.hardware.DcMotorSimple;
 /**
  * הכיול והקבועים של הצריח. הלוגיקה נמצאת ב-Turret.java.
  *
- * זוויות: 0 = הצריח פונה קדימה (לכיוון האיסוף). חיובי = שמאלה, כמו ב-Road Runner.
+ * זוויות: 0 = הצריח פונה אחורה, הפוך מכיוון האיסוף. חיובי = נגד כיוון השעון במבט מלמעלה, כמו ב-Road Runner.
  * ערכים בלי final אפשר לשנות ב-FTC Dashboard תחת TurretConstants. השינוי זמני – ערך טוב מעתיקים לכאן.
  */
 @Config
@@ -14,7 +14,7 @@ public class TurretConstants {
 
     // ---------- חומרה ----------
     public static final String TURRET_MOTOR = "turret"; // TODO: לוודא שזה השם ב-Robot Configuration
-    /** REVERSE, כי במדידה הזווית קטנה כשסובבו שמאלה. */
+    /** סיבוב ביד נגד כיוון השעון (במבט מלמעלה) חייב להגדיל את הזווית. אם היא קטנה – להחליף ל-FORWARD. */
     public static final DcMotorSimple.Direction TURRET_DIRECTION = DcMotorSimple.Direction.REVERSE;
 
     /** כמה טיקים האנקודר סופר בסיבוב אחד של ציר המנוע: goBILDA 5203, 435RPM (תמסורת 13.7). */
@@ -24,16 +24,19 @@ public class TurretConstants {
     /** כמה טיקים יש במעלה אחת של הצריח (בערך 4.27). */
     public static final double TICKS_PER_DEGREE = MOTOR_TICKS_PER_REVOLUTION * GEAR_RATIO / 360.0;
 
+    /** לאן הצריח פונה ב-0, ביחס לחזית הרובוט (האיסוף). 180 = אחורה. */
+    public static final double ZERO_DIRECTION_DEGREES = 180;
     /** איפה ציר הצריח ביחס למרכז הרובוט, באינצ'ים. שלילי = מאחורי המרכז (48 מ"מ). לרוחב הוא בדיוק באמצע. */
     public static final double TURRET_FORWARD_INCHES = -48 / 25.4;
 
     // ---------- גבולות תנועה, במעלות ----------
-    // נמדד ב-2026-12-27: המעצורים ב-170 מעלות בכל צד. משאירים 5 מעלות מרווח לפני כל מעצור.
-    // נשארות 30 מעלות מאחורי הרובוט שהצריח לא מגיע אליהן.
-    /** הגבול ימינה. */
-    public static double MIN_DEGREES = -165;
-    /** הגבול שמאלה. */
-    public static double MAX_DEGREES = 165;
+    // החלטת הצוות: 180 מעלות לכל צד, כלומר הצריח מגיע לכל כיוון. כשהיעד עובר את כיוון האיסוף,
+    // הצריח עושה סיבוב כמעט שלם לצד השני, כדי שהכבלים לא יסתבכו.
+    // TODO: לוודא ביד עם "Turret Test" שאין מעצור או כבל שנמתח לפני 180. אם יש – להקטין!
+    /** הגבול עם כיוון השעון. */
+    public static double MIN_DEGREES = -180;
+    /** הגבול נגד כיוון השעון. */
+    public static double MAX_DEGREES = 180;
     /** כמה שניות קדימה בודקים אם הצריח יעבור את הגבול. להגדיל אם הוא מחליק אל המעצור. */
     public static double LIMIT_LOOKAHEAD_SEC = 0.08;
 

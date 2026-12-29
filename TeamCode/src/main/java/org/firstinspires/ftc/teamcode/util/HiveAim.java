@@ -14,6 +14,7 @@ import org.firstinspires.ftc.teamcode.subsystems.vision.Vision;
  *   1. יודעים איפה הרובוט ולאן הוא פונה, ולכן יודעים איפה ציר הצריח.
  *   2. מחשבים את הכיוון מהצריח ל-CELL, ביחס למגרש.
  *   3. מחסירים את הזווית של הרובוט, ומקבלים את הזווית של הצריח ביחס לרובוט.
+ *      ה-0 של הצריח פונה אחורה, ולכן מחסירים גם 180 (ZERO_DIRECTION_DEGREES).
  *
  * עובד רק כשהמיקום ידוע (אחרי אוטונומי, או אחרי איפוס בפינה).
  * TODO: תיקון מהמצלמה, שנמצאת עכשיו על הצריח (שלב 4).
@@ -38,11 +39,12 @@ public class HiveAim {
         return cell;
     }
 
-    /** הזווית שהצריח צריך לפנות אליה, ביחס לגוף הרובוט. 0 = קדימה, חיובי = שמאלה. */
+    /** הזווית שהצריח צריך לפנות אליה, ביחס ל-0 שלו (אחורה). חיובי = נגד כיוון השעון. */
     private double getTurretDegrees(Pose2d pose) {
         Vector2d toCell = cellPosition().minus(turretPosition(pose));
         double fieldAngle = Math.atan2(toCell.y, toCell.x); // הכיוון ל-CELL ביחס למגרש
-        return Math.toDegrees(fieldAngle - pose.heading.toDouble()) + HiveAimConstants.AIM_OFFSET_DEGREES;
+        return Math.toDegrees(fieldAngle - pose.heading.toDouble())
+                - TurretConstants.ZERO_DIRECTION_DEGREES + HiveAimConstants.AIM_OFFSET_DEGREES;
     }
 
     /**
