@@ -82,7 +82,7 @@
 - [ ] טבלת חומרה: שמות ב-Robot Configuration ופורטים (סעיף 8)
 - [ ] זווית התקנת ה-Limelight – האם הוא רואה את ה-AprilTags שפונים כלפי מטה?
 - [ ] האם יש חיישן לספירת כדורים (נדרש בגלל G407 – מקסימום 4)?
-- [ ] Flower: האם לסרבו יש רק שני מצבים (למעלה/למטה)? (הקוד מניח שכן)
+- [ ] Flower (**לא מותקן כרגע**, כבוי ב-`FLOWER_INSTALLED`): האם לסרבו יש רק שני מצבים (למעלה/למטה)? (הקוד מניח שכן)
 - [ ] אוטונומי: לבדוק על המגרש את ההחלטה לפי המצלמה (`MainAuto` – `IfAction` ו-`WaitUntilAction`)
 - [ ] אוטונומי: מסלול `BlueOneTipAndPark` מהקוד הקודם סומן "not updated" ולא הועבר – `ONE_TIP_AND_PARK` מבוסס על הגרסה האדומה, לשתי הבריתות
 - [ ] **למדוד את הרובוט כולל פגושים** ולעדכן `ROBOT_LENGTH_INCHES` ו-`ROBOT_WIDTH_INCHES` ב-`DrivetrainConstants` (כרגע 18 על 18 זמני). בלי זה האיפוס בפינה לא מדויק
@@ -96,6 +96,7 @@
 - [ ] **צריח:** לוודא שהכדורים יוצאים בדיוק לכיוון שהצריח פונה אליו. אם יש סטייה קבועה: `AIM_OFFSET_DEGREES` ב-`HiveAimConstants`
 - [ ] **הוד – שלב 2:** להריץ `Hood Test` ולמדוד את מיקומי הסרבו ב-43° וב-73°, ולבדוק שבאמצע מתקבל 58°. אחר כך להוסיף ל-`Hood` המרה ממעלות למיקום
 - [ ] **האוטונומיים עדיין לא מכוונים את הצריח.** המסלולים בנויים לירי מהגב, וזה תואם ל-0 החדש, אבל הצריח רק נשאר בבלימה ולא מוחזק על ידי הבקר. לבדוק על המגרש לפני שסומכים עליהם
+- [ ] **אוטונומי:** המסלולים `TWO_TIP_AND_PARK` ו-`ONE_TIP_AND_PARK` עדיין נוסעים ל-FLOWER, למרות שהמנגנון לא מותקן. להחליט אם לקצר אותם
 - [ ] שוטר במנוע אחד: לוודא שם וכיוון (`SHOOTER_MOTOR`, `SHOOTER_DIRECTION`), לבדוק שהוא מגיע למהירות, ולכוונן שוב את ה-PIDF
 
 ---
@@ -217,7 +218,7 @@
 | איסוף (Intake) | מנוע DC, אוסף POLLEN מהרצפה | דולק / כבוי / אחורה |
 | הובלה (Transfer) | מנוע DC, מעביר כדורים מהאיסוף לירי | דולק / כבוי / אחורה |
 | ירי (Shooter) | flywheel עם מנוע DC אחד | בקרת מהירות (velocity); יורים רק כשהמהירות בטווח היעד. **hood מתכוונן מתוכנן להמשך** – הקוד ישאיר לו מקום |
-| Flower | סרבו עם רמפה בקצה | הסרבו יורד מתחת לפתח התחתון של ה-FLOWER והכדורים מתגלגלים לתוך הרובוט |
+| Flower (לא מותקן כרגע) | סרבו עם רמפה בקצה | הסרבו יורד מתחת לפתח התחתון של ה-FLOWER והכדורים מתגלגלים לתוך הרובוט |
 | מעצור כדורים | סרבו | שני מצבים: **סגור** באיסוף (ברירת מחדל), **פתוח** בירי |
 | Limelight 3A | מצלמה | **עכשיו:** באוטונומי – זיהוי לאן ה-HIVE נוטה ובחירת מסלול. **ב-TeleOp:** עוד לא בשימוש (שלב 4). מותקנת על הצריח |
 
@@ -308,8 +309,8 @@ teamcode/
 | gamepad1 | X | כיבוי והדלקה של מעקב הצריח (כבוי = הצריח חוזר ל-0, אחורה). בתקלה: מנקה ומנסה שוב. ב-▶ המעקב דולק |
 | gamepad1 | A (ב-INIT בלבד) | קביעת אפס לצריח, כשהוא פונה בדיוק אחורה (הפוך מהאיסוף) |
 | gamepad2 | LB (החזקה) | מעצור פתוח; כשעוזבים – נסגר |
-| gamepad2 | A | רמפת FLOWER למטה |
-| gamepad2 | B | רמפת FLOWER למעלה |
+| gamepad2 | A | רמפת FLOWER למטה (כרגע כבוי) |
+| gamepad2 | B | רמפת FLOWER למעלה (כרגע כבוי) |
 | gamepad2 | D-pad שמאלה | שוטר אחורה ל-2 שניות |
 
 **ירי ב-TeleOp:** gamepad1 RT (שוטר) → gamepad2 מחזיק LB (מעצור פתוח) → gamepad1 מחזיק RB (הכדורים נדחפים לשוטר).
@@ -414,7 +415,7 @@ subsystems/lift/          ← שם התיקייה באותיות קטנות, ב�
 | איסוף | מנוע | DC Motor | `intake` | `IntakeConstants.java` |
 | הובלה | מנוע | DC Motor | `transfer` | `TransferConstants.java` |
 | ירי | מנוע השוטר (**עם אנקודר**) | DC Motor | `ShooterL` ⏳ לוודא | `ShooterConstants.java` |
-| Flower | סרבו | Servo | `servoflower` | `FlowerCollectorConstants.java` |
+| Flower | סרבו | Servo | `servoflower` (לא נדרש כל עוד `FLOWER_INSTALLED = false`) | `FlowerCollectorConstants.java` |
 | מעצור | סרבו | Servo | `stopper` | `BallStopperConstants.java` |
 | מצלמה | Limelight 3A | Limelight3A | `limelight` | `VisionConstants.java` |
 | צריח | goBILDA 5203, 435RPM (עם אנקודר) | DC Motor | `turret` ⏳ לוודא | `TurretConstants.java` |
@@ -536,6 +537,7 @@ subsystems/lift/          ← שם התיקייה באותיות קטנות, ב�
 | 2026-12-27 | מערכת ירי חדשה, שלב 2: `Hood` ותוכנית המדידה `Hood Test`. עוד לא מחובר ל-`Robot` | `Hood.java`, `HoodConstants.java`, `HoodTest.java`, `README.md` |
 | 2026-12-27 | מערכת ירי חדשה, שלב 3: הצריח מחובר ל-`Robot` ועוקב לבד אחרי ה-CELL הקרוב ב-TeleOp. `HiveLock` הוחלף ב-`HiveAim`. כיוון המנוע והגבולות לפי המדידה | `Turret.java`, `TurretConstants.java`, `HiveAim.java`, `HiveAimConstants.java`, `Robot.java`, `MainTeleOp.java`, `ShooterTableTuner.java`, `MainAuto.java`, `README.md` |
 | 2026-12-29 | ה-0 של הצריח הפוך מהאיסוף, טווח ±180°, והיפוך הכיוון של האיסוף וההובלה, אחרי שינויים מכניים | `TurretConstants.java`, `Turret.java`, `HiveAim.java`, `IntakeConstants.java`, `TransferConstants.java`, `MainTeleOp.java`, `TurretTest.java`, `Robot.java`, `README.md` |
+| 2026-12-29 | מנגנון ה-FLOWER כובה זמנית (`FLOWER_INSTALLED = false`), כי הוא לא מותקן | `FlowerCollector.java`, `FlowerCollectorConstants.java`, `MainTeleOp.java`, `README.md` |
 
 ---
 

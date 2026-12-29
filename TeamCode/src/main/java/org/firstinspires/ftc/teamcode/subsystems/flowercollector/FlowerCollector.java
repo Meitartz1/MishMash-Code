@@ -12,15 +12,21 @@ import com.qualcomm.robotcore.hardware.Servo;
  * חוק G418: מה-FLOWER מותר להוציא רק POLLEN, ורק מהפתח התחתון.
  *
  * בנוי בדיוק כמו BallStopper (ראו הסברים שם).
+ *
+ * אפשר לכבות את כל המנגנון עם FLOWER_INSTALLED ב-FlowerCollectorConstants.
  */
 public class FlowerCollector {
 
-    private final Servo servo;
+    private final Servo servo; // null = המנגנון לא מותקן
     private boolean down = false;
     /** האם כבר שלחנו פקודה לסרבו. עד הפקודה הראשונה הסרבו לא מקבל כוח. */
     private boolean commanded = false;
 
     public FlowerCollector(HardwareMap hardwareMap) {
+        if (!FlowerCollectorConstants.FLOWER_INSTALLED) {
+            servo = null;
+            return;
+        }
         servo = hardwareMap.get(Servo.class, FlowerCollectorConstants.FLOWER_SERVO);
 
         // הכיוון מוגדר ב-FlowerCollectorConstants
@@ -31,8 +37,8 @@ public class FlowerCollector {
 
     /** מוריד את הרמפה לאיסוף מה-FLOWER. */
     public void down() {
-        if (commanded && down) {
-            return; // כבר למטה – לא שולחים שוב (TeleOp קורא לזה כל עוד הכפתור לחוץ)
+        if (servo == null || (commanded && down)) {
+            return; // לא מותקן, או כבר למטה – לא שולחים שוב (TeleOp קורא לזה כל עוד הכפתור לחוץ)
         }
         servo.setPosition(FlowerCollectorConstants.FLOWER_DOWN_POSITION);
         down = true;
@@ -41,8 +47,8 @@ public class FlowerCollector {
 
     /** מרים את הרמפה (מצב נסיעה). */
     public void up() {
-        if (commanded && !down) {
-            return; // כבר למעלה – לא שולחים שוב
+        if (servo == null || (commanded && !down)) {
+            return; // לא מותקן, או כבר למעלה – לא שולחים שוב
         }
         servo.setPosition(FlowerCollectorConstants.FLOWER_UP_POSITION);
         down = false;
@@ -55,6 +61,11 @@ public class FlowerCollector {
         } else {
             down();
         }
+    }
+
+    /** האם המנגנון מותקן על הרובוט. */
+    public boolean isInstalled() {
+        return servo != null;
     }
 
     public boolean isDown() {

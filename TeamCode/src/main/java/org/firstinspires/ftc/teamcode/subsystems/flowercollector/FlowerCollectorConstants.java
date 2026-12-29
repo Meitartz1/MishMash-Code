@@ -12,6 +12,12 @@ import com.qualcomm.robotcore.hardware.Servo;
 public class FlowerCollectorConstants {
 
     // ---------- חומרה ----------
+    /**
+     * האם המנגנון מותקן על הרובוט. כרגע לא (2026-12-29).
+     * false = הקוד לא מחפש את הסרבו ב-config, וכל הפקודות ל-FLOWER לא עושות כלום.
+     * כשהמנגנון יותקן: להחליף ל-true, ולהוסיף את הסרבו ל-Robot Configuration.
+     */
+    public static final boolean FLOWER_INSTALLED = false;
     public static final String FLOWER_SERVO = "servoflower";
     /** אם הסרבו זז לכיוון ההפוך – להחליף ל-REVERSE. */
     public static final Servo.Direction FLOWER_DIRECTION = Servo.Direction.FORWARD;
