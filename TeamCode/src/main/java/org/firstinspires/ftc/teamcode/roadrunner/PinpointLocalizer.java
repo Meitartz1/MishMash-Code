@@ -38,7 +38,7 @@ public final class PinpointLocalizer implements Localizer {
         driver.setOffsets(mmPerTick * PARAMS.parYTicks, mmPerTick * PARAMS.perpXTicks, DistanceUnit.MM);
 
         // TODO: reverse encoder directions if needed
-        initialParDirection = GoBildaPinpointDriver.EncoderDirection.FORWARD;
+        initialParDirection = GoBildaPinpointDriver.EncoderDirection.REVERSED; // MishMash: נסיעה קדימה נמדדה הפוך (2026-12-29)
         initialPerpDirection = GoBildaPinpointDriver.EncoderDirection.REVERSED; // MishMash: מהקוד של הקבוצה
 
         driver.setEncoderDirections(initialParDirection, initialPerpDirection);
