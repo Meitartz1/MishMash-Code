@@ -49,7 +49,7 @@ import org.firstinspires.ftc.teamcode.util.PoseStorage;
 public class MainTeleOp extends LinearOpMode {
 
     /** מוצג ב-telemetry, כדי לוודא שהקוד שעל הרובוט הוא הקוד העדכני. לשנות בכל עדכון. */
-    private static final String CODE_VERSION = "2026-12-29 / 3";
+    private static final String CODE_VERSION = "2026-12-29 / 4";
 
     private Robot robot;
     private final HiveAim hiveAim = new HiveAim();

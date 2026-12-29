@@ -540,6 +540,7 @@ subsystems/lift/          ← שם התיקייה באותיות קטנות, ב�
 | 2026-12-29 | ה-0 של הצריח הפוך מהאיסוף, טווח ±180°, והיפוך הכיוון של האיסוף וההובלה, אחרי שינויים מכניים | `TurretConstants.java`, `Turret.java`, `HiveAim.java`, `IntakeConstants.java`, `TransferConstants.java`, `MainTeleOp.java`, `TurretTest.java`, `Robot.java`, `README.md` |
 | 2026-12-29 | מנגנון ה-FLOWER כובה זמנית (`FLOWER_INSTALLED = false`), כי הוא לא מותקן | `FlowerCollector.java`, `FlowerCollectorConstants.java`, `MainTeleOp.java`, `README.md` |
 | 2026-12-29 | כיווני מנועי ההנעה: `fl` ל-REVERSE ו-`fr` ל-FORWARD, אחרי שינוי מכני. לבקשה מפורשת של הצוות, שינוי חד-פעמי ב-`roadrunner/` | `MecanumDrive.java`, `MainTeleOp.java`, `README.md` |
+| 2026-12-29 | כיוון מנוע הצריח: REVERSE ל-FORWARD. אחרי SHARE בפינה היעד היה נכון (138°-) אבל הצריח פנה ימינה במקום שמאלה | `TurretConstants.java`, `MainTeleOp.java`, `README.md` |
 
 ---
 
