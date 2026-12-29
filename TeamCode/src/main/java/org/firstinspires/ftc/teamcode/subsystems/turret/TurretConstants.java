@@ -41,19 +41,20 @@ public class TurretConstants {
     public static double LIMIT_LOOKAHEAD_SEC = 0.08;
 
     // ---------- בקר המיקום ----------
-    // TODO: כל הערכים הם ניחוש התחלתי – לכוונן על הרובוט
+    // הערכים נבחרו בסימולציה (2026-12-29), אחרי שעל הרובוט הצריח היה איטי ונעצר 3 עד 5 מעלות לפני היעד.
+    // TODO: לאשר על הרובוט. רועד בעמידה – להקטין את S. עובר את היעד – להגדיל את D.
     /** כוח לכל מעלה של שגיאה. גדול מדי = הצריח מתנדנד. */
-    public static double TURRET_P = 0.015;
+    public static double TURRET_P = 0.025;
     /** בלם: מקטין את הכוח ככל שהצריח מסתובב מהר. להגדיל אם הוא עובר את היעד. */
-    public static double TURRET_D = 0.001;
+    public static double TURRET_D = 0.0015;
     /** כוח קבוע שמתגבר על החיכוך. להגדיל אם הצריח נעצר לפני היעד. */
-    public static double TURRET_S = 0.04;
+    public static double TURRET_S = 0.10;
     /** כוח לכל מעלה לשנייה של מהירות היעד, כדי לא לפגר כשהרובוט מסתובב. בכוח מלא הצריח עושה בערך 652. */
     public static double TURRET_F = 1.0 / 652;
     /** יעד מהיר מזה (מעלות לשנייה) נחשב "זז", ואז הצריח עוקב ברצף ולא נח. */
     public static double MOVING_TARGET_SPEED = 10;
-    /** הכוח המרבי. נמוך בכוונה לבדיקות הראשונות. */
-    public static double TURRET_MAX_POWER = 0.3;
+    /** הכוח המרבי. להוריד ל-0.3 כשבודקים שינוי מכני, כי העצירה בתקיעה כבויה. */
+    public static double TURRET_MAX_POWER = 0.6;
 
     /** שגיאה (במעלות) שמתחתיה הצריח נחשב מכוון. רק כשעוברים אותה הוא מתחיל לתקן שוב. */
     public static double TOLERANCE_DEGREES = 1.5;
