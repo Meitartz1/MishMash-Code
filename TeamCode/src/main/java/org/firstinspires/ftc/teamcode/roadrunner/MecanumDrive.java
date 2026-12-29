@@ -240,9 +240,10 @@ public final class MecanumDrive {
 
         // TODO: reverse motor directions if needed
         //   leftFront.setDirection(DcMotorSimple.Direction.REVERSE);
-        // MishMash: הכיוונים מהקוד של הקבוצה
-        leftFront.setDirection(DcMotorSimple.Direction.FORWARD);
-        rightFront.setDirection(DcMotorSimple.Direction.REVERSE);
+        // MishMash: המנועים מחוברים ישר לגלגלים, בלי גירים של 90 מעלות. מנועי שמאל הם תמונת מראה
+        // של מנועי ימין, ולכן הופכים רק את צד שמאל. לבדוק עם MecanumMotorDirectionDebugger.
+        leftFront.setDirection(DcMotorSimple.Direction.REVERSE);
+        rightFront.setDirection(DcMotorSimple.Direction.FORWARD);
         leftBack.setDirection(DcMotorSimple.Direction.REVERSE);
         rightBack.setDirection(DcMotorSimple.Direction.FORWARD);
 
