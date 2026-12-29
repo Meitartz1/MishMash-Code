@@ -38,8 +38,8 @@ import org.firstinspires.ftc.teamcode.util.PoseStorage;
  *
  * gamepad2 – מפעיל:
  *   כתף שמאלית (LB)   – לחיצה ממושכת: מעצור פתוח (ירי). כשעוזבים – המעצור נסגר
- *   A                 – רמפת FLOWER למטה
- *   B                 – רמפת FLOWER למעלה
+ *   A                 – רמפת FLOWER למטה (כרגע כבוי: המנגנון לא מותקן)
+ *   B                 – רמפת FLOWER למעלה (כרגע כבוי)
  *   D-pad שמאלה       – השוטר מסתובב אחורה ל-2 שניות (שחרור כדור תקוע)
  *
  * איך יורים: מפעילים שוטר (gamepad1 RT), ואז gamepad2 מחזיק LB (מעצור פתוח)
@@ -49,7 +49,7 @@ import org.firstinspires.ftc.teamcode.util.PoseStorage;
 public class MainTeleOp extends LinearOpMode {
 
     /** מוצג ב-telemetry, כדי לוודא שהקוד שעל הרובוט הוא הקוד העדכני. לשנות בכל עדכון. */
-    private static final String CODE_VERSION = "2026-12-29 / 1";
+    private static final String CODE_VERSION = "2026-12-29 / 2";
 
     private Robot robot;
     private final HiveAim hiveAim = new HiveAim();
@@ -225,7 +225,7 @@ public class MainTeleOp extends LinearOpMode {
                 robot.shooter.getCurrentVelocity(), robot.shooter.getTargetVelocity());
         telemetry.addData("שוטר מוכן", robot.shooter.isReady());
         telemetry.addData("מעצור", robot.stopper.isOpen() ? "פתוח" : "סגור");
-        telemetry.addData("FLOWER רמפה", robot.flower.isDown() ? "למטה" : "למעלה");
+        telemetry.addData("FLOWER רמפה", !robot.flower.isInstalled() ? "לא מותקן" : robot.flower.isDown() ? "למטה" : "למעלה");
         telemetry.update();
     }
 
