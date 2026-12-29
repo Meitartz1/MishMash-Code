@@ -14,8 +14,8 @@ public class TurretConstants {
 
     // ---------- חומרה ----------
     public static final String TURRET_MOTOR = "turret"; // TODO: לוודא שזה השם ב-Robot Configuration
-    /** סיבוב ביד נגד כיוון השעון (במבט מלמעלה) חייב להגדיל את הזווית. אם היא קטנה – להחליף ל-FORWARD. */
-    public static final DcMotorSimple.Direction TURRET_DIRECTION = DcMotorSimple.Direction.REVERSE;
+    /** סיבוב ביד נגד כיוון השעון (במבט מלמעלה) חייב להגדיל את הזווית. אם היא קטנה – להחליף ל-REVERSE. */
+    public static final DcMotorSimple.Direction TURRET_DIRECTION = DcMotorSimple.Direction.FORWARD;
 
     /** כמה טיקים האנקודר סופר בסיבוב אחד של ציר המנוע: goBILDA 5203, 435RPM (תמסורת 13.7). */
     public static final double MOTOR_TICKS_PER_REVOLUTION = 384.5;
