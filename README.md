@@ -93,6 +93,7 @@
 - [ ] **צריח:** אחרי השינוי המכני – לוודא ביד ב-`Turret Test` שסיבוב נגד כיוון השעון מגדיל את הזווית, ושאין מעצור או כבל שנמתח לפני 180° בכל צד. רק אז להפעיל מנוע, ואחר כך את המעקב ב-`Main TeleOp`. בסוף להעלות בהדרגה את `TURRET_MAX_POWER` (כרגע 0.3)
 - [ ] **צריח:** לוודא שציר הצריח עדיין 48 מ"מ מאחורי מרכז הרובוט (`TURRET_FORWARD_INCHES`)
 - [ ] **איסוף והובלה:** לוודא ש-RB מכניס כדורים ו-LB מוציא, אחרי היפוך הכיוונים
+- [ ] **הנעה:** לוודא את כיווני ארבעת הגלגלים עם `MecanumMotorDirectionDebugger`, כשהרובוט מורם. אם יחס התמסורת או הגלגלים השתנו, לכייל מחדש את Road Runner (kS, kV, kA) לפני אוטונומי
 - [ ] **צריח:** לוודא שהכדורים יוצאים בדיוק לכיוון שהצריח פונה אליו. אם יש סטייה קבועה: `AIM_OFFSET_DEGREES` ב-`HiveAimConstants`
 - [ ] **הוד – שלב 2:** להריץ `Hood Test` ולמדוד את מיקומי הסרבו ב-43° וב-73°, ולבדוק שבאמצע מתקבל 58°. אחר כך להוסיף ל-`Hood` המרה ממעלות למיקום
 - [ ] **האוטונומיים עדיין לא מכוונים את הצריח.** המסלולים בנויים לירי מהגב, וזה תואם ל-0 החדש, אבל הצריח רק נשאר בבלימה ולא מוחזק על ידי הבקר. לבדוק על המגרש לפני שסומכים עליהם
@@ -430,7 +431,7 @@ subsystems/lift/          ← שם התיקייה באותיות קטנות, ב�
 | Road Runner – מודל הנעה | `inPerTick = 0.001933`, `trackWidthTicks = 5843.15` | `MecanumDrive.java` |
 | Road Runner – feedforward | `kS = 1.68`, `kV = 0.0002`, `kA = 0.000038` | `MecanumDrive.java` |
 | Road Runner – בקר מסלול | `axialGain = 10`, `lateralGain = 8`, `headingGain = 14` | `MecanumDrive.java` |
-| כיווני הנעה | `fl` FORWARD, `fr` REVERSE, `bl` REVERSE, `br` FORWARD | `MecanumDrive.java` |
+| כיווני הנעה | `fl` REVERSE, `bl` REVERSE, `fr` FORWARD, `br` FORWARD (שונה ב-2026-12-29, אחרי מעבר למנועים בלי גירים של 90°) | `MecanumDrive.java` |
 | Pinpoint | encoder מקביל FORWARD, ניצב REVERSED | `PinpointLocalizer.java` |
 | Limelight | pipeline 0, הטיה 30°, גובה עדשה 0.31 מ', המצלמה פונה **לאחור** (yaw 180°) | `VisionConstants.java` |
 | שוטר | יעד 1680 ticks/s, P=0.065, F=0.000757, מתח אידיאלי 11.5V | `ShooterConstants.java` |
@@ -538,6 +539,7 @@ subsystems/lift/          ← שם התיקייה באותיות קטנות, ב�
 | 2026-12-27 | מערכת ירי חדשה, שלב 3: הצריח מחובר ל-`Robot` ועוקב לבד אחרי ה-CELL הקרוב ב-TeleOp. `HiveLock` הוחלף ב-`HiveAim`. כיוון המנוע והגבולות לפי המדידה | `Turret.java`, `TurretConstants.java`, `HiveAim.java`, `HiveAimConstants.java`, `Robot.java`, `MainTeleOp.java`, `ShooterTableTuner.java`, `MainAuto.java`, `README.md` |
 | 2026-12-29 | ה-0 של הצריח הפוך מהאיסוף, טווח ±180°, והיפוך הכיוון של האיסוף וההובלה, אחרי שינויים מכניים | `TurretConstants.java`, `Turret.java`, `HiveAim.java`, `IntakeConstants.java`, `TransferConstants.java`, `MainTeleOp.java`, `TurretTest.java`, `Robot.java`, `README.md` |
 | 2026-12-29 | מנגנון ה-FLOWER כובה זמנית (`FLOWER_INSTALLED = false`), כי הוא לא מותקן | `FlowerCollector.java`, `FlowerCollectorConstants.java`, `MainTeleOp.java`, `README.md` |
+| 2026-12-29 | כיווני מנועי ההנעה: `fl` ל-REVERSE ו-`fr` ל-FORWARD, אחרי שינוי מכני. לבקשה מפורשת של הצוות, שינוי חד-פעמי ב-`roadrunner/` | `MecanumDrive.java`, `MainTeleOp.java`, `README.md` |
 
 ---
 
