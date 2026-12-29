@@ -168,7 +168,7 @@ public class Turret {
             power = 0;
         }
 
-        if (isStalled(angle, power)) {
+        if (isStalled(angle, power) && TurretConstants.STALL_STOP_ENABLED) {
             fault = true;
             stop();
             return;

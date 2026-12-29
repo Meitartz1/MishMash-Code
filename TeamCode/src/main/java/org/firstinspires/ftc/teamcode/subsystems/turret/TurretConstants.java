@@ -63,6 +63,12 @@ public class TurretConstants {
     public static double MAX_READY_SPEED = 20;
 
     // ---------- הגנה: הצריח תקוע, או שכבל האנקודר מנותק ----------
+    /**
+     * false = הצריח ממשיך לנסות תמיד, גם כשהוא תקוע, ולא מתריע על תקלה (החלטת הצוות, 2026-12-29).
+     * זהירות: כשזה כבוי ואנקודר הצריח מתנתק, הצריח יסתובב בלי לעצור, גם מעבר לגבולות!
+     * true = עוצר את המנוע ומתריע.
+     */
+    public static boolean STALL_STOP_ENABLED = false;
     /** בודקים תקיעה רק כשהכוח גדול מזה. */
     public static double STALL_MIN_POWER = 0.12;
     /** אם בזמן הזה (בשניות) הצריח לא זז לכיוון הנכון לפחות STALL_MIN_MOVE_DEGREES – עוצרים. */
